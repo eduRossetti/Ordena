@@ -1,0 +1,37 @@
+.radioOption {
+  align-items: center;
+  min-height: 2.75rem;
+  padding: var(--base-size-8) var(--base-size-12);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-muted);
+}
+
+.radioOption label {
+  cursor: pointer;
+  font-size: var(--base-text-size-md);
+}
+
+.dateField input {
+  min-width: 0;
+  width: 100%;
+}
+
+.actions {
+  margin-top: var(--base-size-8);
+}
+
+.actionButton {
+  /* Alvo de toque de 44px (o `large` do Primer tem 40px). */
+  --control-large-size: 2.75rem;
+}
+
+.assignees:focus {
+  outline: none;
+}
+
+.assignees:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: var(--base-size-4);
+  border-radius: var(--borderRadius-medium);
+}

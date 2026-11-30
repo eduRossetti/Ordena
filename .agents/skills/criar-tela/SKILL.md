@@ -16,12 +16,12 @@ description: Cria telas e componentes React do Ordena (PWA mobile-first) que con
 ## Passos
 
 1. Rota: `src/app/(app)/<caminho>/page.jsx` (área logada) ou `(auth)/` (login/cadastro). A área logada `(app)` já traz `UserProvider`, o container mobile (`max-width: 28rem` + padding inferior da barra) e a `BottomNav` (Tarefas `/`, Grupo `/group`, Perfil `/profile`) em `src/app/(app)/layout.jsx` — não recrie a barra nas páginas.
-2. Todo arquivo com JSX é `.jsx` (componentes, `page`, `layout`); `.js` fica para código sem JSX (hooks, lib, models, `route.js`, `manifest.js`). Wrappers genéricos sobre o Primer ficam em `src/components/ui/` (`FormField`, `PasswordField`, `TextareaField`, `StatusBanner`, `PageHeader`, `LoadingState`, `EmptyState`, `ErrorState`); componentes de domínio ficam em `src/components/features/` (`SignupForm`, `LoginForm`, `UserProvider`, `BottomNav`, `TasksHeader`, `NotificationBell`, `WelcomeState`, `CreateGroupForm`, `GroupTasks`, `TaskFilters`, `TaskList`, `TaskCard`, `MemberList`).
+2. Todo arquivo com JSX é `.jsx` (componentes, `page`, `layout`); `.js` fica para código sem JSX (hooks, lib, models, `route.js`, `manifest.js`). Wrappers genéricos sobre o Primer ficam em `src/components/ui/` (`FormField`, `PasswordField`, `TextareaField`, `StatusBanner`, `PageHeader`, `LoadingState`, `EmptyState`, `ErrorState`); componentes de domínio ficam em `src/components/features/` (`SignupForm`, `LoginForm`, `UserProvider`, `BottomNav`, `TasksHeader`, `NotificationBell`, `WelcomeState`, `CreateGroupForm`, `CreateTaskForm`, `AssigneePicker`, `GroupTasks`, `TaskFilters`, `TaskList`, `TaskCard`, `MemberList`).
 3. Dados da pessoa logada: leia com `useUser()` de `src/hooks/useUser.js` (`{ status, user, error, reload }`). **Não** chame `GET /user` por conta própria na tela. Depois de mutações que mudam o `membership` (criar grupo, aceitar convite, sair do grupo), chame `await reload()` para atualizar o contexto antes de navegar.
 4. Estados de tela: use `LoadingState`, `EmptyState` e `ErrorState` (passando `error` e `onRetry`) de `src/components/ui/` para manter consistência visual e acessibilidade.
 5. Filtros de lista: mantenha o estado na URL (lendo com `useSearchParams` dentro de `<Suspense>` para não quebrar o `next build`, e escrevendo com `router.replace(..., { scroll: false })` para não empilhar histórico e preservar os filtros ao voltar de uma tela de detalhe).
 6. Componentes que usam estado/efeitos/eventos levam `'use client'`; mantenha-os pequenos e empurre o `'use client'` para as folhas.
-7. Lógica de fetch/estado reutilizável vai para `src/hooks/` (`useTasks(groupId, { status })`).
+7. Lógica de fetch/estado reutilizável vai para `src/hooks/` (`useTasks(groupId, { status })`, `useGroupMembers(groupId)`).
 8. Trate a resposta de erro (`!result.ok`): mostre `message` e `action` ao usuário; decida o fluxo por `name` (ex.: `UnauthorizedError` → login).
 9. Neste Next, `params`/`searchParams` são Promises (em Server Components, `await`; em Client Components, `use()`). Em dúvida, consulte `node_modules/next/dist/docs/`.
 10. `npm run lint && npm run format`.
@@ -38,6 +38,7 @@ description: Cria telas e componentes React do Ordena (PWA mobile-first) que con
 - `onSubmit` com estado controlado e `noValidate`. Evite `<form action>`/`useActionState`: o React 19 reseta campos não controlados após a action e a pessoa perde o que digitou num erro.
 - Valide antes de enviar com as regras do model espelhadas em `src/lib/validation/<recurso>.js` (função pura + teste em `tests/unit/lib/`), erro embaixo do campo e foco no primeiro inválido. Erro da API vai num `StatusBanner` no topo do form, com foco nele.
 - Use `FormField`, `PasswordField`, `TextareaField` e `StatusBanner` de `src/components/ui/`, e `Button`/`LinkButton`/`Link`/`Stack` direto de `@primer/react`.
+- Campos de data: use `FormField type="date"`, enviando `YYYY-MM-DD` (ou `null` se vazio). Como o backend interpreta `YYYY-MM-DD` como meia-noite UTC, sempre formate datas recebidas da API com `timeZone: 'UTC'` ao exibi-las.
 
 ## Regras
 

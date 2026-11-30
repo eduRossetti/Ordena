@@ -114,6 +114,52 @@ describe('POST /api/v1/groups/[groupId]/tasks', () => {
     expect(badDate.status).toBe(400);
   });
 
+  test('aceita título com 120 caracteres e dueDate no formato YYYY-MM-DD como meia-noite UTC', async () => {
+    const owner = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    const { cookie } = await orchestrator.createSession(owner);
+
+    const maxTitle = 'a'.repeat(120);
+    const response = await postTask(
+      group.id,
+      { title: maxTitle, description: 'b'.repeat(1000), dueDate: '2026-12-05' },
+      cookie,
+    );
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      title: maxTitle,
+      description: 'b'.repeat(1000),
+      dueDate: '2026-12-05T00:00:00.000Z',
+    });
+  });
+
+  test('retorna 400 quando título excede 120 caracteres ou descrição excede 1000 caracteres', async () => {
+    const owner = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    const { cookie } = await orchestrator.createSession(owner);
+
+    const longTitle = await postTask(group.id, { title: 'a'.repeat(121) }, cookie);
+    expect(longTitle.status).toBe(400);
+    expect(await longTitle.json()).toMatchObject({
+      name: 'ValidationError',
+      message: 'O título da tarefa deve ter no máximo 120 caracteres.',
+      statusCode: 400,
+    });
+
+    const longDescription = await postTask(
+      group.id,
+      { title: 'Ok', description: 'b'.repeat(1001) },
+      cookie,
+    );
+    expect(longDescription.status).toBe(400);
+    expect(await longDescription.json()).toMatchObject({
+      name: 'ValidationError',
+      message: 'A descrição deve ter no máximo 1000 caracteres.',
+      statusCode: 400,
+    });
+  });
+
   test('retorna 404 para não membro', async () => {
     const owner = await orchestrator.createUser();
     const outsider = await orchestrator.createUser();

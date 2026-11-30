@@ -14,6 +14,7 @@ describe('isTabActive', () => {
   test('ativa a raiz "/" em "/", "/tasks" e subcaminhos de "/tasks", mas não em prefixos parecidos', () => {
     expect(isTabActive('/', '/')).toBe(true);
     expect(isTabActive('/tasks', '/')).toBe(true);
+    expect(isTabActive('/tasks/new', '/')).toBe(true);
     expect(isTabActive('/tasks/550e8400-e29b-41d4-a716-446655440000', '/')).toBe(true);
     expect(isTabActive('/tasksx', '/')).toBe(false);
     expect(isTabActive('/group', '/')).toBe(false);

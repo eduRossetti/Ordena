@@ -14,7 +14,7 @@ export default function TasksPage() {
 
   return (
     <>
-      <TasksHeader />
+      <TasksHeader canCreate={Boolean(groupId)} />
 
       {status === 'loading' ? (
         <LoadingState />
