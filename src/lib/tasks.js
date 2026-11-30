@@ -63,3 +63,37 @@ export function formatAssignees(assignees) {
 export function reuseLoadedTasks(tasks, loadedStatus, status) {
   return loadedStatus === status ? tasks : null;
 }
+
+const dueDateFormatter = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+});
+
+function parseDate(iso) {
+  if (typeof iso !== 'string' || !iso.trim()) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Formata a data de entrega (`dueDate`), salva como meia-noite UTC no banco,
+ * sempre em UTC para não recuar um dia em fusos negativos.
+ */
+export function formatDueDate(iso) {
+  const date = parseDate(iso);
+  return date ? dueDateFormatter.format(date) : null;
+}
+
+/**
+ * Formata data e hora (`createdAt`, `completedAt`) no fuso do aparelho.
+ * `timeZone` existe para teste; na tela fica indefinido (fuso local).
+ */
+export function formatDateTime(iso, { timeZone } = {}) {
+  const date = parseDate(iso);
+  if (!date) return null;
+  return new Intl.DateTimeFormat('pt-BR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone,
+  }).format(date);
+}

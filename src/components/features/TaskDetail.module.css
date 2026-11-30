@@ -1,0 +1,130 @@
+.article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-16);
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-8);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--fgColor-default);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--base-size-8);
+}
+
+.descriptionBox {
+  min-width: 0;
+  padding: var(--base-size-12) var(--base-size-16);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-muted);
+}
+
+.description {
+  margin: 0;
+  color: var(--fgColor-default);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.mutedText {
+  margin: 0;
+  color: var(--fgColor-muted);
+}
+
+.muted {
+  color: var(--fgColor-muted);
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-muted);
+  min-width: 0;
+}
+
+.metaRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-4);
+  padding: var(--base-size-12) var(--base-size-16);
+  min-width: 0;
+}
+
+.metaRow + .metaRow {
+  border-top: 1px solid var(--borderColor-default);
+}
+
+.metaLabel {
+  color: var(--fgColor-muted);
+  font-size: var(--base-text-size-xs);
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.metaValue {
+  margin: 0;
+  color: var(--fgColor-default);
+  font-size: var(--base-text-size-sm);
+  min-width: 0;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.personList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.personItem {
+  min-width: 0;
+}
+
+.person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--base-size-6);
+  min-width: 0;
+}
+
+.personName {
+  color: var(--fgColor-default);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.personUsername {
+  color: var(--fgColor-muted);
+  font-size: var(--base-text-size-xs);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.backToList {
+  /* Alvo de toque de 44px (o `large` do Primer tem 40px). */
+  --control-large-size: 2.75rem;
+
+  align-self: flex-start;
+}

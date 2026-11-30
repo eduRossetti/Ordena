@@ -1,0 +1,154 @@
+'use client';
+
+import { Heading, Label, LinkButton } from '@primer/react';
+import NextLink from 'next/link';
+import { useEffect, useState } from 'react';
+import TaskStatusButton from '@/components/features/TaskStatusButton';
+import ErrorState from '@/components/ui/ErrorState';
+import LoadingState from '@/components/ui/LoadingState';
+import { useTask } from '@/hooks/useTask';
+import { useUser } from '@/hooks/useUser';
+import {
+  PRIORITY_LABELS,
+  PRIORITY_VARIANTS,
+  STATUS_LABELS,
+  STATUS_VARIANTS,
+  formatDateTime,
+  formatDueDate,
+} from '@/lib/tasks';
+import styles from './TaskDetail.module.css';
+
+function PersonLine({ name, username, isCurrentUser }) {
+  return (
+    <span className={styles.person}>
+      <span className={styles.personName}>{isCurrentUser ? `${name} (você)` : name}</span>
+      <span className={styles.personUsername}>@{username}</span>
+    </span>
+  );
+}
+
+export default function TaskDetail({ groupId, taskId, userId }) {
+  const { status, task, error, reload, setTask } = useTask(groupId, taskId);
+  const { reload: reloadUser } = useUser();
+  const [notFoundError, setNotFoundError] = useState(null);
+  const isNotFound = Boolean(notFoundError) || (status === 'error' && error?.statusCode === 404);
+
+  // O 404 também vem de "Grupo não encontrado" (a pessoa saiu ou foi removida do grupo):
+  // atualiza o usuário para a tela refletir o `membership` real em vez de repetir o erro.
+  useEffect(() => {
+    if (isNotFound) reloadUser();
+  }, [isNotFound, reloadUser]);
+
+  if (isNotFound) {
+    return (
+      <ErrorState error={notFoundError ?? error}>
+        <LinkButton as={NextLink} href="/" size="large" className={styles.backToList}>
+          Voltar para a lista
+        </LinkButton>
+      </ErrorState>
+    );
+  }
+
+  if (status === 'loading') {
+    return <LoadingState label="Carregando tarefa…" />;
+  }
+
+  if (status === 'error') {
+    return <ErrorState error={error} onRetry={reload} />;
+  }
+
+  const statusLabel = STATUS_LABELS[task.status] ?? task.status;
+  const priorityLabel = PRIORITY_LABELS[task.priority] ?? task.priority;
+  const dueDate = formatDueDate(task.dueDate);
+  const createdAt = formatDateTime(task.createdAt);
+  const completedAt = formatDateTime(task.completedAt);
+
+  return (
+    <article className={styles.article}>
+      <div className={styles.header}>
+        <Heading as="h2" variant="medium" className={styles.title}>
+          {task.title}
+        </Heading>
+
+        <div className={styles.labels}>
+          <Label variant={STATUS_VARIANTS[task.status] ?? 'secondary'}>{statusLabel}</Label>
+          <Label variant={PRIORITY_VARIANTS[task.priority] ?? 'secondary'}>
+            Prioridade {priorityLabel.toLowerCase()}
+          </Label>
+        </div>
+      </div>
+
+      <section aria-label="Descrição" className={styles.descriptionBox}>
+        {task.description ? (
+          <p className={styles.description}>{task.description}</p>
+        ) : (
+          <p className={styles.mutedText}>Sem descrição</p>
+        )}
+      </section>
+
+      <dl className={styles.meta}>
+        <div className={styles.metaRow}>
+          <dt className={styles.metaLabel}>Data de entrega</dt>
+          <dd className={styles.metaValue}>
+            {dueDate ?? <span className={styles.muted}>Sem data</span>}
+          </dd>
+        </div>
+
+        <div className={styles.metaRow}>
+          <dt className={styles.metaLabel}>Responsáveis</dt>
+          <dd className={styles.metaValue}>
+            {Array.isArray(task.assignees) && task.assignees.length > 0 ? (
+              <ul className={styles.personList}>
+                {task.assignees.map((assignee) => (
+                  <li key={assignee.userId} className={styles.personItem}>
+                    <PersonLine
+                      name={assignee.name}
+                      username={assignee.username}
+                      isCurrentUser={assignee.userId === userId}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <span className={styles.muted}>Sem responsável</span>
+            )}
+          </dd>
+        </div>
+
+        <div className={styles.metaRow}>
+          <dt className={styles.metaLabel}>Criada por</dt>
+          <dd className={styles.metaValue}>
+            {task.createdBy ? (
+              <PersonLine
+                name={task.createdBy.name}
+                username={task.createdBy.username}
+                isCurrentUser={task.createdBy.id === userId}
+              />
+            ) : (
+              <span className={styles.muted}>Conta excluída</span>
+            )}
+          </dd>
+        </div>
+
+        <div className={styles.metaRow}>
+          <dt className={styles.metaLabel}>Criada em</dt>
+          <dd className={styles.metaValue}>{createdAt ?? '—'}</dd>
+        </div>
+
+        {completedAt ? (
+          <div className={styles.metaRow}>
+            <dt className={styles.metaLabel}>Concluída em</dt>
+            <dd className={styles.metaValue}>{completedAt}</dd>
+          </div>
+        ) : null}
+      </dl>
+
+      <TaskStatusButton
+        groupId={groupId}
+        task={task}
+        onUpdated={setTask}
+        onNotFound={setNotFoundError}
+      />
+    </article>
+  );
+}

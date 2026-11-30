@@ -1,4 +1,4 @@
-import { TABS, isTabActive } from '@/lib/navigation';
+import { TABS, canGoBackInApp, isTabActive } from '@/lib/navigation';
 
 describe('TABS', () => {
   test('define as 3 abas principais na ordem esperada', () => {
@@ -40,5 +40,38 @@ describe('isTabActive', () => {
     expect(isTabActive(null, '/')).toBe(false);
     expect(isTabActive(undefined, '/group')).toBe(false);
     expect(isTabActive('', '/profile')).toBe(false);
+  });
+});
+
+describe('canGoBackInApp', () => {
+  const location = { origin: 'https://ordena.app' };
+
+  function windowWith(urls, index) {
+    return {
+      location,
+      history: { length: urls.length },
+      navigation: {
+        currentEntry: { index },
+        entries: () => urls.map((url) => ({ url })),
+      },
+    };
+  }
+
+  test('é verdadeiro quando a entrada anterior é do app', () => {
+    expect(
+      canGoBackInApp(windowWith(['https://ordena.app/', 'https://ordena.app/tasks/1'], 1)),
+    ).toBe(true);
+  });
+
+  test('é falso quando a entrada anterior é externa ou não existe', () => {
+    expect(
+      canGoBackInApp(windowWith(['https://web.whatsapp.com/', 'https://ordena.app/t'], 1)),
+    ).toBe(false);
+    expect(canGoBackInApp(windowWith(['https://ordena.app/t'], 0))).toBe(false);
+  });
+
+  test('sem Navigation API, usa o tamanho do histórico', () => {
+    expect(canGoBackInApp({ location, history: { length: 3 } })).toBe(true);
+    expect(canGoBackInApp({ location, history: { length: 1 } })).toBe(false);
   });
 });

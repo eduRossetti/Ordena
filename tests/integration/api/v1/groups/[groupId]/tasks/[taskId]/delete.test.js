@@ -71,6 +71,12 @@ describe('DELETE /api/v1/groups/[groupId]/tasks/[taskId]', () => {
       ownerSession.cookie,
     );
     expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual({
+      name: 'NotFoundError',
+      message: 'Tarefa não encontrada.',
+      action: 'Ela pode ter sido apagada ou não ser do seu grupo. Volte para a lista de tarefas.',
+      statusCode: 404,
+    });
 
     const outsiderSession = await orchestrator.createSession(outsider);
     const notMember = await deleteTask(group.id, task.id, outsiderSession.cookie);

@@ -55,7 +55,7 @@ describe('GET /api/v1/groups/[groupId]/tasks/[taskId]', () => {
     });
   });
 
-  test('retorna 404 para tarefa inexistente ou de outro grupo', async () => {
+  test('retorna 404 com action útil para tarefa inexistente, outro grupo ou id inválido', async () => {
     const owner1 = await orchestrator.createUser();
     const owner2 = await orchestrator.createUser();
     const group1 = await orchestrator.createGroup(owner1);
@@ -63,9 +63,24 @@ describe('GET /api/v1/groups/[groupId]/tasks/[taskId]', () => {
     const taskFromGroup2 = await orchestrator.createTask(group2, owner2);
     const { cookie } = await orchestrator.createSession(owner1);
 
-    const response = await getTask(group1.id, taskFromGroup2.id, cookie);
-    expect(response.status).toBe(404);
-    expect((await response.json()).message).toBe('Tarefa não encontrada.');
+    const expectedError = {
+      name: 'NotFoundError',
+      message: 'Tarefa não encontrada.',
+      action: 'Ela pode ter sido apagada ou não ser do seu grupo. Volte para a lista de tarefas.',
+      statusCode: 404,
+    };
+
+    const fromOtherGroup = await getTask(group1.id, taskFromGroup2.id, cookie);
+    expect(fromOtherGroup.status).toBe(404);
+    expect(await fromOtherGroup.json()).toEqual(expectedError);
+
+    const missing = await getTask(group1.id, '00000000-0000-0000-0000-000000000000', cookie);
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual(expectedError);
+
+    const invalidId = await getTask(group1.id, 'nao-e-uuid', cookie);
+    expect(invalidId.status).toBe(404);
+    expect(await invalidId.json()).toEqual(expectedError);
   });
 
   test('retorna 404 para não membro', async () => {
