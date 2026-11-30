@@ -119,6 +119,13 @@ const updateSchema = z
     { message: 'Informe ao menos um campo para atualizar.' },
   );
 
+function taskNotFoundError() {
+  return new NotFoundError({
+    message: 'Tarefa não encontrada.',
+    action: 'Ela pode ter sido apagada ou não ser do seu grupo. Volte para a lista de tarefas.',
+  });
+}
+
 async function assertAssigneesAreMembers(tx, groupId, assigneeIds) {
   if (!assigneeIds || assigneeIds.length === 0) return;
 
@@ -192,7 +199,7 @@ async function findOneById(user, groupId, taskId) {
   await findMembership(user, groupId);
 
   if (!isValidUuid(taskId)) {
-    throw new NotFoundError({ message: 'Tarefa não encontrada.' });
+    throw taskNotFoundError();
   }
 
   const found = await prisma.task.findFirst({
@@ -201,7 +208,7 @@ async function findOneById(user, groupId, taskId) {
   });
 
   if (!found) {
-    throw new NotFoundError({ message: 'Tarefa não encontrada.' });
+    throw taskNotFoundError();
   }
 
   return formatTask(found);
@@ -212,7 +219,7 @@ async function update(user, groupId, taskId, input) {
     const membership = await findMembership(user, groupId, tx);
 
     if (!isValidUuid(taskId)) {
-      throw new NotFoundError({ message: 'Tarefa não encontrada.' });
+      throw taskNotFoundError();
     }
 
     const found = await tx.task.findFirst({
@@ -221,7 +228,7 @@ async function update(user, groupId, taskId, input) {
     });
 
     if (!found) {
-      throw new NotFoundError({ message: 'Tarefa não encontrada.' });
+      throw taskNotFoundError();
     }
 
     const data = updateSchema.parse(input);
@@ -284,7 +291,7 @@ async function remove(user, groupId, taskId) {
     const membership = await findMembership(user, groupId, tx);
 
     if (!isValidUuid(taskId)) {
-      throw new NotFoundError({ message: 'Tarefa não encontrada.' });
+      throw taskNotFoundError();
     }
 
     const found = await tx.task.findFirst({
@@ -293,7 +300,7 @@ async function remove(user, groupId, taskId) {
     });
 
     if (!found) {
-      throw new NotFoundError({ message: 'Tarefa não encontrada.' });
+      throw taskNotFoundError();
     }
 
     if (membership.role === 'MEMBER' && found.createdById !== user.id) {

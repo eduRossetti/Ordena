@@ -1,4 +1,6 @@
 .backButton {
-  /* Alvo de toque de 44px (o `large` do Primer tem 40px). */
+  /* Alvo de toque de 44px (o `IconButton size="large"` do Primer tem 40px). */
   --control-large-size: 2.75rem;
+
+  flex-shrink: 0;
 }

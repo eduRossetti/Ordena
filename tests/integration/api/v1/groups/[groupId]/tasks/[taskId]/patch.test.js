@@ -48,6 +48,44 @@ describe('PATCH /api/v1/groups/[groupId]/tasks/[taskId]', () => {
     expect(todoBody.completedAt).toBeNull();
   });
 
+  test('reabrir tarefa feita (DONE -> TODO) limpa completedAt e mantém o restante da tarefa intacto', async () => {
+    const owner = await orchestrator.createUser();
+    const member = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    await orchestrator.addMember(group, member, 'MEMBER');
+
+    const task = await orchestrator.createTask(group, owner, {
+      title: 'Revisar contas',
+      description: 'Conferir faturas do mês',
+      status: 'DONE',
+      completedAt: new Date('2026-12-01T12:00:00.000Z'),
+      priority: 'HIGH',
+      dueDate: '2026-12-05T00:00:00.000Z',
+      assigneeIds: [owner.id, member.id],
+    });
+
+    expect(task.completedAt).not.toBeNull();
+
+    const { cookie } = await orchestrator.createSession(member);
+    const response = await patchTask(group.id, task.id, { status: 'TODO' }, cookie);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      id: task.id,
+      groupId: group.id,
+      title: 'Revisar contas',
+      description: 'Conferir faturas do mês',
+      status: 'TODO',
+      priority: 'HIGH',
+      dueDate: '2026-12-05T00:00:00.000Z',
+      completedAt: null,
+      createdBy: { id: owner.id, username: owner.username, name: owner.name },
+      assignees: expect.arrayContaining([
+        expect.objectContaining({ userId: owner.id }),
+        expect.objectContaining({ userId: member.id }),
+      ]),
+    });
+  });
+
   test('retorna 400 ao tentar usar status DOING removido', async () => {
     const owner = await orchestrator.createUser();
     const group = await orchestrator.createGroup(owner);
@@ -167,6 +205,12 @@ describe('PATCH /api/v1/groups/[groupId]/tasks/[taskId]', () => {
       ownerSession.cookie,
     );
     expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual({
+      name: 'NotFoundError',
+      message: 'Tarefa não encontrada.',
+      action: 'Ela pode ter sido apagada ou não ser do seu grupo. Volte para a lista de tarefas.',
+      statusCode: 404,
+    });
 
     const outsiderSession = await orchestrator.createSession(outsider);
     const notMember = await patchTask(

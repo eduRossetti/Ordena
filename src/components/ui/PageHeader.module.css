@@ -8,6 +8,13 @@
   border-bottom: 1px solid var(--borderColor-default);
 }
 
+.leading {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-8);
+  min-width: 0;
+}
+
 .title {
   margin: 0;
   min-width: 0;

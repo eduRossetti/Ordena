@@ -6,6 +6,8 @@ import {
   STATUS_VARIANTS,
   filterMine,
   formatAssignees,
+  formatDateTime,
+  formatDueDate,
   parseStatusFilter,
   reuseLoadedTasks,
 } from '@/lib/tasks';
@@ -118,4 +120,33 @@ describe('reuseLoadedTasks', () => {
     expect(reuseLoadedTasks([], 'DONE', 'TODO')).toBeNull();
     expect(reuseLoadedTasks([todo], 'TODO', 'DONE')).toBeNull();
   });
+});
+
+describe('formatDueDate', () => {
+  test('formata data em UTC sem deslocar o dia pelo fuso local', () => {
+    expect(formatDueDate('2026-12-05T00:00:00.000Z')).toBe('5 de dezembro de 2026');
+    expect(formatDueDate('2026-01-01T00:00:00.000Z')).toBe('1 de janeiro de 2026');
+  });
+
+  test.each([null, undefined, '', 'abc', 123])(
+    'devolve null para valor ausente ou inválido %p',
+    (value) => {
+      expect(formatDueDate(value)).toBeNull();
+    },
+  );
+});
+
+describe('formatDateTime', () => {
+  test('formata data e hora em pt-BR no fuso pedido', () => {
+    const iso = '2026-12-05T14:30:00.000Z';
+    expect(formatDateTime(iso, { timeZone: 'America/Sao_Paulo' })).toBe('05/12/2026, 11:30');
+    expect(formatDateTime(iso, { timeZone: 'UTC' })).toBe('05/12/2026, 14:30');
+  });
+
+  test.each([null, undefined, '', 'abc', 123])(
+    'devolve null para valor ausente ou inválido %p',
+    (value) => {
+      expect(formatDateTime(value)).toBeNull();
+    },
+  );
 });
