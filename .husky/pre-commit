@@ -1,0 +1,8 @@
+# Segredos: só roda se o gitleaks estiver instalado (o CI é a garantia obrigatória).
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner
+else
+  echo "aviso: gitleaks não instalado, pulando scan de segredos (instale: https://github.com/gitleaks/gitleaks#installing)"
+fi
+
+npx lint-staged

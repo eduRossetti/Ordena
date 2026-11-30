@@ -1,0 +1,14 @@
+# Config do gitleaks (scan de segredos). Roda no pre-commit (se instalado) e no CI.
+
+[extend]
+# Mantém todas as regras padrão do gitleaks.
+useDefault = true
+
+[[allowlists]]
+description = "Valores de exemplo e dados fictícios de teste (não são segredos reais)"
+# `.env.example` só tem placeholders; tests/ usa JWT_SECRET e senhas inventadas.
+# O `.env` real nunca é versionado, então não entra aqui.
+paths = [
+  '''^\.env\.example$''',
+  '''^tests/''',
+]

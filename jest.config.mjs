@@ -28,6 +28,15 @@ const integration = createJestConfig({
 
 const config = async () => ({
   projects: [await unit(), await integration()],
+  // Cobertura só vale com `--coverage` (`npm run test:coverage`). Mede onde está a lógica;
+  // telas, componentes e rotas ficam de fora (as rotas são exercitadas via os models).
+  collectCoverageFrom: ['src/models/**/*.js', 'src/lib/**/*.js'],
+  // Piso, não meta: ~5 pontos abaixo do medido em 2026-11-30 (models 96/90, lib 94/93).
+  // Barra model novo sem teste sem travar refatoração. Suba aos poucos.
+  coverageThreshold: {
+    './src/models/': { lines: 90, branches: 85 },
+    './src/lib/': { lines: 90, branches: 85 },
+  },
 });
 
 export default config;

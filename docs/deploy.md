@@ -13,17 +13,20 @@ Resumo: o **CI** roda no GitHub Actions; o **deploy** é feito pela Vercel (inte
 
 Roda em todo PR para a `main` e em todo push na `main`. Um push novo na mesma branch cancela a execução anterior. Node vem do `.nvmrc`.
 
-| Job (nome do check) | O que faz                                                                              |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| `Lint e formatação` | `npm run lint` e `npm run format:check`                                                |
-| `Testes (Jest)`     | `test:unit` e `test:integration`, com um Postgres 17 (service container) só para o job |
-| `Build (Next.js)`   | `npm run build` (não usa banco)                                                        |
+| Job (nome do check)   | O que faz                                                                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Lint e formatação`   | `npm run lint` e `npm run format:check`                                                                                                                                   |
+| `Segredos (Gitleaks)` | Baixa o binário oficial do `gitleaks` (checksum conferido) e varre o **histórico inteiro** (`fetch-depth: 0`)                                                             |
+| `Testes (Jest)`       | `npm run test:ci`: unit + integration com cobertura, num Postgres 17 (service container) só para o job; reprova abaixo do piso (`coverageThreshold` em `jest.config.mjs`) |
+| `Build (Next.js)`     | `npm run build` (não usa banco)                                                                                                                                           |
 
-O CI **não** usa o banco de hml nem o de produção. Não use `npm test` no workflow: ele sobe o Postgres via Docker Compose.
+O CI **não** usa o banco de hml nem o de produção. Não use `npm test` nem `test:coverage` no workflow: eles sobem o Postgres via Docker Compose.
+
+Localmente, o hook de `pre-commit` (Husky) roda o `gitleaks` nos arquivos staged (se estiver instalado) e o `lint-staged` (ESLint + Prettier). Exceções do gitleaks ficam em `.gitleaks.toml`, só para placeholders e dados fictícios.
 
 ## Proteção da `main`
 
-Push direto é recusado. A regra exige PR, os 3 checks acima e a branch atualizada com a `main`; vale também para admin, sem force-push e sem apagar a branch. O check da Vercel **não** é obrigatório.
+Push direto é recusado. A regra exige PR, os 4 checks acima e a branch atualizada com a `main`; vale também para admin, sem force-push e sem apagar a branch. O check da Vercel **não** é obrigatório.
 
 ## Deploy (Vercel)
 
