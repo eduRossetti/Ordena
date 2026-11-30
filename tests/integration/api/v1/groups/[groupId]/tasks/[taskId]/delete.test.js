@@ -51,9 +51,10 @@ describe('DELETE /api/v1/groups/[groupId]/tasks/[taskId]', () => {
 
     const response = await deleteTask(group.id, task.id, cookie);
     expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({
+    expect(await response.json()).toEqual({
       name: 'ForbiddenError',
-      message: 'Você só pode editar as tarefas que criou.',
+      message: 'Você só pode apagar as tarefas que criou.',
+      action: 'Peça ao autor ou a um administrador do grupo.',
       statusCode: 403,
     });
   });

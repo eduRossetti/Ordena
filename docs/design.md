@@ -46,7 +46,7 @@ Prefira componentes prontos do Primer (`Label`, `StateLabel`, `Banner`) para rep
 ## Regras
 
 - **Contraste:** texto normal ≥ 4,5:1 sobre o fundo. `--fgColor-muted` só para texto secundário, nunca para conteúdo essencial.
-- **Ação principal:** um único `Button` com `variant="primary"` por tela. Ações secundárias usam a variante padrão (`default`). Ações destrutivas usam `variant="danger"` e pedem confirmação.
+- **Ação principal:** um único `Button` com `variant="primary"` por tela. Ações secundárias usam a variante padrão (`default`). Ações destrutivas usam `Button variant="danger"` e pedem confirmação via `ConfirmationDialog` do Primer com `confirmButtonType="danger"` (que inicia o foco em "Cancelar").
 - **Foco:** mantenha o anel de foco (`--focus-outlineColor`); nunca remova o `outline` sem substituto visível para teclado (`:focus-visible`).
 - **Sem sombras pesadas e sem gradientes.** Hierarquia por borda, espaçamento e peso de fonte.
 - **Tipografia e escala:** gerenciadas por `BaseStyles`, `Heading` e `Text` do Primer.

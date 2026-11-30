@@ -1,0 +1,16 @@
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--base-size-8);
+}
+
+.button {
+  /* Alvo de toque de 44px (o `large` do Primer tem 40px). */
+  --control-large-size: 2.75rem;
+}
+
+.dialogBody {
+  margin: 0;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}

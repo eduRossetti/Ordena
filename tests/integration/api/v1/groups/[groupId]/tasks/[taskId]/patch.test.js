@@ -165,6 +165,51 @@ describe('PATCH /api/v1/groups/[groupId]/tasks/[taskId]', () => {
     expect((await res3.json()).assignees).toEqual([]);
   });
 
+  test('autor limpa descrição, data de entrega e responsáveis mantendo status e completedAt intactos', async () => {
+    const owner = await orchestrator.createUser();
+    const member = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    await orchestrator.addMember(group, member, 'MEMBER');
+
+    const completedAt = new Date('2026-12-01T12:00:00.000Z');
+    const task = await orchestrator.createTask(group, member, {
+      title: 'Título original',
+      description: 'Descrição antiga',
+      status: 'DONE',
+      completedAt,
+      priority: 'HIGH',
+      dueDate: '2026-12-05T00:00:00.000Z',
+      assigneeIds: [owner.id, member.id],
+    });
+
+    const { cookie } = await orchestrator.createSession(member);
+    const response = await patchTask(
+      group.id,
+      task.id,
+      {
+        title: 'Título atualizado',
+        description: null,
+        priority: 'LOW',
+        dueDate: null,
+        assigneeIds: [],
+      },
+      cookie,
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      id: task.id,
+      groupId: group.id,
+      title: 'Título atualizado',
+      description: null,
+      status: 'DONE',
+      priority: 'LOW',
+      dueDate: null,
+      completedAt: completedAt.toISOString(),
+      assignees: [],
+    });
+  });
+
   test('retorna 400 quando assigneeIds inclui quem não é membro', async () => {
     const owner = await orchestrator.createUser();
     const outsider = await orchestrator.createUser();

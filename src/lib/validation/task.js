@@ -1,13 +1,13 @@
 /**
- * Validação no navegador do formulário de criação de tarefa.
+ * Validação no navegador do formulário de criação e edição de tarefa.
  *
- * Espelha `createSchema` (src/models/task.js): mudou uma regra ou mensagem lá,
- * mude aqui também. A API continua sendo quem decide; isto só antecipa o erro
- * para mostrá-lo no campo.
+ * Espelha `createSchema` e `updateSchema` (src/models/task.js): mudou uma regra
+ * ou mensagem lá, mude aqui também. A API continua sendo quem decide; isto só
+ * antecipa o erro para mostrá-lo no campo.
  *
  * Nota sobre `dueDate`: o input `type="date"` produz `YYYY-MM-DD` e enviamos a string
  * como está; o backend converte com `new Date('YYYY-MM-DD')` (meia-noite UTC).
- * Ao exibir `dueDate` no futuro, formate com `timeZone: 'UTC'` para evitar deslocar
+ * Ao exibir `dueDate`, formate com `timeZone: 'UTC'` para evitar deslocar
  * para o dia anterior em fusos negativos (como o Brasil).
  */
 
@@ -69,7 +69,7 @@ function collectErrors(errors) {
  * `dueDateBadInput`: `validity.badInput` do `<input type="date">`. Com a data digitada pela
  * metade, o navegador entrega `value === ''`; sem esse sinal, a data sumiria sem aviso.
  */
-export function validateCreateTask(values = {}, { dueDateBadInput = false } = {}) {
+export function validateTaskForm(values = {}, { dueDateBadInput = false } = {}) {
   const title = asString(values?.title).trim();
   const trimmedDescription = asString(values?.description).trim();
   const description = trimmedDescription === '' ? null : trimmedDescription;

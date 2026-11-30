@@ -4,12 +4,15 @@ import {
   STATUS_FILTER_OPTIONS,
   STATUS_LABELS,
   STATUS_VARIANTS,
+  canManageTask,
   filterMine,
   formatAssignees,
   formatDateTime,
   formatDueDate,
   parseStatusFilter,
   reuseLoadedTasks,
+  sameIds,
+  taskToFormValues,
 } from '@/lib/tasks';
 
 describe('rótulos e variantes de status e prioridade', () => {
@@ -149,4 +152,110 @@ describe('formatDateTime', () => {
       expect(formatDateTime(value)).toBeNull();
     },
   );
+});
+
+describe('canManageTask', () => {
+  const taskFromAuthor = { id: 't1', createdBy: { id: 'author-1' } };
+  const taskWithoutAuthor = { id: 't2', createdBy: null };
+
+  test('permite sempre para OWNER e ADMIN, mesmo se autor excluiu a conta', () => {
+    const owner = { id: 'u-owner', membership: { role: 'OWNER' } };
+    const admin = { id: 'u-admin', membership: { role: 'ADMIN' } };
+
+    expect(canManageTask(taskFromAuthor, owner)).toBe(true);
+    expect(canManageTask(taskWithoutAuthor, owner)).toBe(true);
+    expect(canManageTask(taskFromAuthor, admin)).toBe(true);
+    expect(canManageTask(taskWithoutAuthor, admin)).toBe(true);
+  });
+
+  test('permite para MEMBER somente quando é o autor da tarefa', () => {
+    const author = { id: 'author-1', membership: { role: 'MEMBER' } };
+    const otherMember = { id: 'member-2', membership: { role: 'MEMBER' } };
+
+    expect(canManageTask(taskFromAuthor, author)).toBe(true);
+    expect(canManageTask(taskFromAuthor, otherMember)).toBe(false);
+    expect(canManageTask(taskWithoutAuthor, author)).toBe(false);
+  });
+
+  test('devolve false quando tarefa ou membership está ausente', () => {
+    const owner = { id: 'u-owner', membership: { role: 'OWNER' } };
+    const noGroup = { id: 'author-1', membership: null };
+
+    expect(canManageTask(null, owner)).toBe(false);
+    expect(canManageTask(undefined, owner)).toBe(false);
+    expect(canManageTask(taskFromAuthor, null)).toBe(false);
+    expect(canManageTask(taskFromAuthor, noGroup)).toBe(false);
+  });
+});
+
+describe('taskToFormValues', () => {
+  test('converte tarefa completa para valores do formulário', () => {
+    expect(
+      taskToFormValues({
+        title: 'Comprar café',
+        description: 'Moído na hora',
+        priority: 'HIGH',
+        dueDate: '2026-12-05T00:00:00.000Z',
+        assignees: [
+          { userId: 'u1', name: 'Ana', username: 'ana' },
+          { userId: 'u2', name: 'Bruno', username: 'bruno' },
+        ],
+      }),
+    ).toEqual({
+      title: 'Comprar café',
+      description: 'Moído na hora',
+      priority: 'HIGH',
+      dueDate: '2026-12-05',
+      assigneeIds: ['u1', 'u2'],
+    });
+  });
+
+  test('converte campos nulos ou ausentes para valores vazios/padrão', () => {
+    expect(
+      taskToFormValues({
+        title: 'Sem extras',
+        description: null,
+        priority: 'LOW',
+        dueDate: null,
+        assignees: [],
+      }),
+    ).toEqual({
+      title: 'Sem extras',
+      description: '',
+      priority: 'LOW',
+      dueDate: '',
+      assigneeIds: [],
+    });
+
+    expect(taskToFormValues({})).toEqual({
+      title: '',
+      description: '',
+      priority: 'MEDIUM',
+      dueDate: '',
+      assigneeIds: [],
+    });
+  });
+
+  test('ignora dueDate inválida ao converter', () => {
+    expect(taskToFormValues({ title: 'X', dueDate: 'invalida' }).dueDate).toBe('');
+  });
+});
+
+describe('sameIds', () => {
+  test('compara listas de ids sem considerar ordem nem repetições', () => {
+    expect(sameIds(['a', 'b'], ['b', 'a'])).toBe(true);
+    expect(sameIds(['a', 'a', 'b'], ['b', 'a'])).toBe(true);
+    expect(sameIds([], [])).toBe(true);
+  });
+
+  test('é falso quando algum id muda, falta ou sobra', () => {
+    expect(sameIds(['a'], ['a', 'b'])).toBe(false);
+    expect(sameIds(['a', 'b'], ['a', 'c'])).toBe(false);
+    expect(sameIds(['a'], [])).toBe(false);
+  });
+
+  test('trata valores que não são lista como lista vazia', () => {
+    expect(sameIds(undefined, [])).toBe(true);
+    expect(sameIds(null, ['a'])).toBe(false);
+  });
 });
