@@ -10,13 +10,14 @@ import TextareaField from '@/components/ui/TextareaField';
 import { useGroupMembers } from '@/hooks/useGroupMembers';
 import { useUser } from '@/hooks/useUser';
 import { apiFetch } from '@/lib/api';
-import { PRIORITY_LABELS } from '@/lib/tasks';
+import { canGoBackInApp, canGoBackTo } from '@/lib/navigation';
+import { PRIORITY_LABELS, sameIds, taskToFormValues } from '@/lib/tasks';
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
-  validateCreateTask,
+  validateTaskForm,
 } from '@/lib/validation/task';
-import styles from './CreateTaskForm.module.css';
+import styles from './TaskForm.module.css';
 
 const FIELDS = ['title', 'description', 'priority', 'dueDate', 'assigneeIds'];
 const PRIORITY_OPTIONS = ['LOW', 'MEDIUM', 'HIGH'];
@@ -28,7 +29,7 @@ const initialValues = {
   assigneeIds: [],
 };
 
-export default function CreateTaskForm({ groupId, userId }) {
+export default function TaskForm({ groupId, userId, task = null }) {
   const router = useRouter();
   const { reload: reloadUser } = useUser();
   const {
@@ -38,10 +39,15 @@ export default function CreateTaskForm({ groupId, userId }) {
     reload: reloadMembers,
   } = useGroupMembers(groupId);
 
-  const [values, setValues] = useState(initialValues);
+  const isEditing = Boolean(task);
+  const taskPath = isEditing ? `/tasks/${encodeURIComponent(task.id)}` : null;
+
+  const [initialFormValues] = useState(() => (task ? taskToFormValues(task) : initialValues));
+  const [values, setValues] = useState(initialFormValues);
   const [fieldErrors, setFieldErrors] = useState({});
   const [apiError, setApiError] = useState(null);
   const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
   const formRef = useRef(null);
   const alertRef = useRef(null);
   const assigneesRef = useRef(null);
@@ -84,16 +90,34 @@ export default function CreateTaskForm({ groupId, userId }) {
     setValues((current) => ({ ...current, assigneeIds: nextIds }));
   }
 
+  // Na edição, só usa o "voltar" quando a tela anterior é o detalhe desta tarefa; senão abre o
+  // detalhe, para a pessoa ver o resultado (e não cair noutra tela do histórico).
+  function goToTask() {
+    if (canGoBackTo(taskPath)) {
+      router.back();
+    } else {
+      router.replace(taskPath);
+    }
+  }
+
   function handleCancel() {
-    if (pending) return;
-    if (window.history.length > 1) {
+    if (pendingRef.current) return;
+    if (isEditing) {
+      goToTask();
+    } else if (canGoBackInApp()) {
       router.back();
     } else {
       router.push('/');
     }
   }
 
+  function handleReturnToTask() {
+    if (pendingRef.current) return;
+    goToTask();
+  }
+
   function showError(error) {
+    pendingRef.current = false;
     setPending(false);
     setApiError(error);
     requestAnimationFrame(() => alertRef.current?.focus());
@@ -101,17 +125,20 @@ export default function CreateTaskForm({ groupId, userId }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (pending) return;
+    if (pendingRef.current) return;
 
     const dueDateInput = formRef.current?.elements.namedItem('dueDate');
-    const { data, fieldErrors: errors } = validateCreateTask(
+    const { data, fieldErrors: errors } = validateTaskForm(
       { ...values, assigneeIds: activeAssigneeIds },
       { dueDateBadInput: Boolean(dueDateInput?.validity?.badInput) },
     );
 
     // Sem a lista de membros não dá para conferir (nem desmarcar) os responsáveis escolhidos;
-    // enviar sem eles criaria a tarefa sem responsáveis sem a pessoa perceber.
-    if (!membersReady && data.assigneeIds.length > 0) {
+    // enviar sem eles gravaria a tarefa sem responsáveis sem a pessoa perceber. Na edição, os
+    // responsáveis que a tarefa já tinha e não foram mexidos podem ser salvos assim mesmo.
+    const assigneesUntouched =
+      isEditing && sameIds(data.assigneeIds, initialFormValues.assigneeIds);
+    if (!membersReady && data.assigneeIds.length > 0 && !assigneesUntouched) {
       errors.assigneeIds =
         membersStatus === 'error'
           ? 'Não foi possível carregar os membros. Tente de novo para salvar com os responsáveis escolhidos.'
@@ -127,11 +154,22 @@ export default function CreateTaskForm({ groupId, userId }) {
       return;
     }
 
+    pendingRef.current = true;
     setPending(true);
-    const result = await apiFetch(`/groups/${groupId}/tasks`, { method: 'POST', body: data });
+    const endpoint = isEditing
+      ? `/groups/${groupId}/tasks/${encodeURIComponent(task.id)}`
+      : `/groups/${groupId}/tasks`;
+    const result = await apiFetch(endpoint, {
+      method: isEditing ? 'PATCH' : 'POST',
+      body: data,
+    });
 
     if (result.ok) {
-      router.replace('/');
+      if (isEditing) {
+        goToTask();
+      } else {
+        router.replace('/');
+      }
       return;
     }
 
@@ -143,13 +181,19 @@ export default function CreateTaskForm({ groupId, userId }) {
     // 400 com responsáveis: provável responsável que saiu do grupo; recarrega a lista.
     if (result.status === 400 && data.assigneeIds.length > 0) reloadMembers();
 
+    // 403 na edição: o cargo pode ter mudado noutra sessão. Atualiza o usuário para que o
+    // detalhe reflita a permissão real quando a pessoa voltar (o formulário permanece aberto).
+    if (result.status === 403) reloadUser();
+
     showError(result.error);
   }
 
-  // 404: a pessoa saiu do grupo (ou ele foi apagado) noutra aba. Não recarrega o usuário
+  // 404: a tarefa foi apagada ou a pessoa saiu do grupo noutra aba. Não recarrega o usuário
   // sozinho, porque isso trocaria o formulário por outra tela e apagaria o que foi digitado;
   // só atualiza quando a pessoa decide sair.
   async function handleLeaveAfterNotFound() {
+    if (pendingRef.current) return;
+    pendingRef.current = true;
     setPending(true);
     await reloadUser();
     router.replace('/');
@@ -183,6 +227,19 @@ export default function CreateTaskForm({ groupId, userId }) {
             className={styles.actionButton}
           >
             Voltar para Tarefas
+          </Button>
+        ) : null}
+
+        {isEditing && apiError?.statusCode === 403 ? (
+          <Button
+            type="button"
+            size="large"
+            block
+            disabled={pending}
+            onClick={handleReturnToTask}
+            className={styles.actionButton}
+          >
+            Voltar para a tarefa
           </Button>
         ) : null}
 
@@ -240,10 +297,10 @@ export default function CreateTaskForm({ groupId, userId }) {
             size="large"
             block
             loading={pending}
-            loadingAnnouncement="Criando tarefa"
+            loadingAnnouncement={isEditing ? 'Salvando alterações' : 'Criando tarefa'}
             className={styles.actionButton}
           >
-            Criar tarefa
+            {isEditing ? 'Salvar alterações' : 'Criar tarefa'}
           </Button>
           <Button
             type="button"

@@ -1,6 +1,6 @@
 'use client';
 
-import CreateTaskForm from '@/components/features/CreateTaskForm';
+import TaskForm from '@/components/features/TaskForm';
 import WelcomeState from '@/components/features/WelcomeState';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
@@ -22,7 +22,7 @@ export default function NewTaskPage() {
         <ErrorState error={error} onRetry={reload} />
       ) : groupId ? (
         <div className={styles.section}>
-          <CreateTaskForm groupId={groupId} userId={user.id} />
+          <TaskForm groupId={groupId} userId={user.id} />
         </div>
       ) : (
         <WelcomeState />

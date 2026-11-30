@@ -2,10 +2,12 @@
 
 import { Heading, Label, LinkButton } from '@primer/react';
 import NextLink from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import TaskManageActions from '@/components/features/TaskManageActions';
 import TaskStatusButton from '@/components/features/TaskStatusButton';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
+import StatusBanner from '@/components/ui/StatusBanner';
 import { useTask } from '@/hooks/useTask';
 import { useUser } from '@/hooks/useUser';
 import {
@@ -13,6 +15,7 @@ import {
   PRIORITY_VARIANTS,
   STATUS_LABELS,
   STATUS_VARIANTS,
+  canManageTask,
   formatDateTime,
   formatDueDate,
 } from '@/lib/tasks';
@@ -27,11 +30,26 @@ function PersonLine({ name, username, isCurrentUser }) {
   );
 }
 
-export default function TaskDetail({ groupId, taskId, userId }) {
+export default function TaskDetail({ groupId, taskId, user }) {
+  const userId = user?.id;
   const { status, task, error, reload, setTask } = useTask(groupId, taskId);
   const { reload: reloadUser } = useUser();
   const [notFoundError, setNotFoundError] = useState(null);
+  const [manageError, setManageError] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const manageErrorRef = useRef(null);
   const isNotFound = Boolean(notFoundError) || (status === 'error' && error?.statusCode === 404);
+
+  // Status salvo com sucesso: um erro antigo de editar/apagar não vale mais.
+  function handleStatusUpdated(nextTask) {
+    setTask(nextTask);
+    setManageError(null);
+  }
+
+  function handleManageError(nextError) {
+    setManageError(nextError);
+    requestAnimationFrame(() => manageErrorRef.current?.focus());
+  }
 
   // O 404 também vem de "Grupo não encontrado" (a pessoa saiu ou foi removida do grupo):
   // atualiza o usuário para a tela refletir o `membership` real em vez de repetir o erro.
@@ -62,6 +80,7 @@ export default function TaskDetail({ groupId, taskId, userId }) {
   const dueDate = formatDueDate(task.dueDate);
   const createdAt = formatDateTime(task.createdAt);
   const completedAt = formatDateTime(task.completedAt);
+  const canManage = canManageTask(task, user);
 
   return (
     <article className={styles.article}>
@@ -143,12 +162,31 @@ export default function TaskDetail({ groupId, taskId, userId }) {
         ) : null}
       </dl>
 
-      <TaskStatusButton
-        groupId={groupId}
-        task={task}
-        onUpdated={setTask}
-        onNotFound={setNotFoundError}
-      />
+      <div className={styles.actionsSection}>
+        <TaskStatusButton
+          groupId={groupId}
+          task={task}
+          onUpdated={handleStatusUpdated}
+          onNotFound={setNotFoundError}
+          disabled={deleting && canManage}
+        />
+
+        {manageError ? (
+          <StatusBanner ref={manageErrorRef} variant="critical" title={manageError.message}>
+            {manageError.action}
+          </StatusBanner>
+        ) : null}
+
+        {canManage ? (
+          <TaskManageActions
+            groupId={groupId}
+            task={task}
+            onError={handleManageError}
+            onClearError={() => setManageError(null)}
+            onPendingChange={setDeleting}
+          />
+        ) : null}
+      </div>
     </article>
   );
 }

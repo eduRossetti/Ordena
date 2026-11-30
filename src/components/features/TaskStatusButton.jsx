@@ -8,7 +8,13 @@ import StatusBanner from '@/components/ui/StatusBanner';
 import { apiFetch } from '@/lib/api';
 import styles from './TaskStatusButton.module.css';
 
-export default function TaskStatusButton({ groupId, task, onUpdated, onNotFound }) {
+export default function TaskStatusButton({
+  groupId,
+  task,
+  onUpdated,
+  onNotFound,
+  disabled = false,
+}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [apiError, setApiError] = useState(null);
@@ -19,7 +25,7 @@ export default function TaskStatusButton({ groupId, task, onUpdated, onNotFound 
   const isDone = task.status === 'DONE';
 
   async function handleToggle() {
-    if (pendingRef.current) return;
+    if (pendingRef.current || disabled) return;
 
     const nextStatus = isDone ? 'TODO' : 'DONE';
     pendingRef.current = true;
@@ -73,6 +79,7 @@ export default function TaskStatusButton({ groupId, task, onUpdated, onNotFound 
         leadingVisual={isDone ? undefined : CheckIcon}
         loading={pending}
         loadingAnnouncement="Salvando status"
+        disabled={disabled}
         onClick={handleToggle}
         className={styles.button}
       >

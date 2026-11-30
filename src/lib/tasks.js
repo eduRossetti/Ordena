@@ -97,3 +97,44 @@ export function formatDateTime(iso, { timeZone } = {}) {
     timeZone,
   }).format(date);
 }
+
+/**
+ * Indica se o usuário pode editar ou apagar a tarefa na interface:
+ * OWNER e ADMIN podem sempre; MEMBER apenas quando é o autor.
+ * A API continua sendo a fonte da verdade.
+ */
+export function canManageTask(task, user) {
+  const role = user?.membership?.role;
+  if (!task || !role) return false;
+  if (role === 'OWNER' || role === 'ADMIN') return true;
+  return Boolean(user.id && task.createdBy?.id === user.id);
+}
+
+/**
+ * Converte uma tarefa devolvida pela API para os valores controlados do TaskForm.
+ * `dueDate` é lida em UTC (`toISOString().slice(0, 10)`) porque o backend salva
+ * como meia-noite UTC — ler no fuso local recuaria um dia em fusos negativos.
+ */
+export function taskToFormValues(task) {
+  const dueDate = parseDate(task?.dueDate);
+  return {
+    title: task?.title ?? '',
+    description: task?.description ?? '',
+    priority: task?.priority ?? 'MEDIUM',
+    dueDate: dueDate ? dueDate.toISOString().slice(0, 10) : '',
+    assigneeIds: Array.isArray(task?.assignees)
+      ? task.assignees.map((assignee) => assignee.userId).filter(Boolean)
+      : [],
+  };
+}
+
+/** Compara duas listas de ids como conjuntos (ignora ordem e repetições). */
+export function sameIds(a, b) {
+  const left = new Set(Array.isArray(a) ? a : []);
+  const right = new Set(Array.isArray(b) ? b : []);
+  if (left.size !== right.size) return false;
+  for (const id of left) {
+    if (!right.has(id)) return false;
+  }
+  return true;
+}

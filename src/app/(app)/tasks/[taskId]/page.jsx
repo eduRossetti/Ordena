@@ -52,7 +52,7 @@ export default function TaskDetailPage() {
         <ErrorState error={error} onRetry={reload} />
       ) : groupId ? (
         <div className={layoutStyles.section}>
-          <TaskDetail key={taskId} groupId={groupId} taskId={taskId} userId={user.id} />
+          <TaskDetail key={taskId} groupId={groupId} taskId={taskId} user={user} />
         </div>
       ) : (
         <WelcomeState />

@@ -305,7 +305,7 @@ async function remove(user, groupId, taskId) {
 
     if (membership.role === 'MEMBER' && found.createdById !== user.id) {
       throw new ForbiddenError({
-        message: 'Você só pode editar as tarefas que criou.',
+        message: 'Você só pode apagar as tarefas que criou.',
         action: 'Peça ao autor ou a um administrador do grupo.',
       });
     }
