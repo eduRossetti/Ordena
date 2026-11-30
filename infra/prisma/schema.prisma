@@ -22,6 +22,7 @@ enum InviteStatus {
 
 enum TaskStatus {
   TODO
+  /// Aposentado: a API não aceita mais. Sai do enum na etapa 2 (outro PR).
   DOING
   DONE
 }

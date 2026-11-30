@@ -41,11 +41,22 @@ describe('PATCH /api/v1/groups/[groupId]/tasks/[taskId]', () => {
     expect((await stayDone.json()).completedAt).toBe(doneBody.completedAt);
 
     // Sair de DONE limpa completedAt
-    const toDoing = await patchTask(group.id, task.id, { status: 'DOING' }, cookie);
-    expect(toDoing.status).toBe(200);
-    const doingBody = await toDoing.json();
-    expect(doingBody.status).toBe('DOING');
-    expect(doingBody.completedAt).toBeNull();
+    const toTodo = await patchTask(group.id, task.id, { status: 'TODO' }, cookie);
+    expect(toTodo.status).toBe(200);
+    const todoBody = await toTodo.json();
+    expect(todoBody.status).toBe('TODO');
+    expect(todoBody.completedAt).toBeNull();
+  });
+
+  test('retorna 400 ao tentar usar status DOING removido', async () => {
+    const owner = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    const task = await orchestrator.createTask(group, owner);
+    const { cookie } = await orchestrator.createSession(owner);
+
+    const response = await patchTask(group.id, task.id, { status: 'DOING' }, cookie);
+    expect(response.status).toBe(400);
+    expect((await response.json()).name).toBe('ValidationError');
   });
 
   test('retorna 403 quando MEMBER tenta editar outros campos (ou assignees) de tarefa de outro autor', async () => {
@@ -59,7 +70,7 @@ describe('PATCH /api/v1/groups/[groupId]/tasks/[taskId]', () => {
     const editTitle = await patchTask(
       group.id,
       task.id,
-      { status: 'DOING', title: 'Mudado' },
+      { status: 'DONE', title: 'Mudado' },
       cookie,
     );
     expect(editTitle.status).toBe(403);

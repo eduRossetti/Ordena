@@ -52,8 +52,8 @@ function formatTask(task) {
   };
 }
 
-const statusSchema = z.enum(['TODO', 'DOING', 'DONE'], {
-  error: 'Informe um status válido (TODO, DOING ou DONE).',
+const statusSchema = z.enum(['TODO', 'DONE'], {
+  error: 'Informe um status válido (TODO ou DONE).',
 });
 
 const prioritySchema = z.enum(['LOW', 'MEDIUM', 'HIGH'], {
@@ -148,7 +148,7 @@ async function findAllByGroupId(user, groupId, { status } = {}) {
       ...(parsedStatus ? { status: parsedStatus } : {}),
     },
     select: taskSelect,
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });
 
   return tasks.map(formatTask);

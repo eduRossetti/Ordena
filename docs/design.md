@@ -32,7 +32,6 @@ Carregados globalmente em `src/app/globals.css` (`functional/themes/dark.css` + 
 | Domínio             | Valor     | Semântica Primer |
 | ------------------- | --------- | ---------------- |
 | Tarefa `TODO`       | A fazer   | `muted`          |
-| Tarefa `DOING`      | Fazendo   | `attention`      |
 | Tarefa `DONE`       | Feita     | `success`        |
 | Prioridade `LOW`    | Baixa     | `muted`          |
 | Prioridade `MEDIUM` | Média     | `attention`      |
