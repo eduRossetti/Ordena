@@ -5,7 +5,9 @@ description: Padrões de teste Jest do Ordena (integration por método chamando 
 
 # Escrever testes
 
-Config: `jest.config.mjs` (projetos `unit` e `integration`). Scripts: `npm test` (sobe o banco antes), `test:unit`, `test:integration`, `test:watch` (usam `--experimental-vm-modules`, exigido pelo Prisma no Jest).
+Config: `jest.config.mjs` (projetos `unit` e `integration`). Scripts: `npm test` (sobe o banco antes), `test:unit`, `test:integration`, `test:watch` (usam `--experimental-vm-modules`, exigido pelo Prisma no Jest), `test:coverage` (sobe o banco e mede cobertura) e `test:ci` (o mesmo, sem subir o banco; usado no CI).
+
+Cobertura: o `coverageThreshold` do `jest.config.mjs` impõe um piso de linhas e branches em `src/models/` e `src/lib/`. Model ou helper novo sem teste derruba o CI. Rode `npm run test:coverage` antes de dizer que está pronto. Ao melhorar a cobertura, suba o piso aos poucos; nunca o abaixe para fazer o CI passar.
 
 ## Integration (`tests/integration/api/v1/<rota>/<metodo>.test.js`)
 

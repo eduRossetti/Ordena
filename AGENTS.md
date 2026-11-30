@@ -28,9 +28,12 @@ Textos de interface em **pt-BR**; código, rotas e nomes em **inglês**.
 | `npm run dev`                                 | Sobe o banco, aplica migrations e abre http://localhost:3000                                                       |
 | `npm run dev:stop`                            | Derruba o `npm run dev`, o `next dev` e o servidor web (porta 3000) e o Postgres **apagando os dados** (`down -v`) |
 | `npm test` · `test:unit` · `test:integration` | Jest (integration usa o banco `ordena_test`, aplica as migrations sozinho e roda em série)                         |
+| `npm run test:coverage`                       | Jest com cobertura; falha abaixo do piso de `src/models` e `src/lib` (`coverageThreshold` em `jest.config.mjs`)    |
 | `npm run lint` · `format:check`               | ESLint · Prettier (`format` corrige)                                                                               |
 
 Primeiro uso: `cp .env.example .env && npm install && npm run dev`.
+O `npm install` instala o Husky (script `prepare`): todo `git commit` roda `lint-staged` (ESLint + Prettier só nos arquivos staged, corrigindo o que der) e é bloqueado se sobrar erro. Não use `--no-verify`; o CI roda as mesmas checagens.
+Scan de segredos: o hook também roda o `gitleaks` se ele estiver instalado na máquina (binário, não é pacote npm; sem ele só avisa). No CI o job `Segredos (Gitleaks)` varre o histórico inteiro, sempre. Exceções (placeholders e dados fictícios) ficam em `.gitleaks.toml`; nunca libere um valor real ali, troque o segredo.
 Se `ordena_test` não existir (volume antigo, o `init.sql` só roda na criação): `npm run db:down -- -v && npm run db:up`.
 
 ## Arquitetura (MVC, fat model · thin controller)
@@ -109,7 +112,7 @@ Referência viva: `/api/v1/status` (`src/app/api/v1/status/route.js` → `src/mo
 
 ## CI e deploy
 
-A `main` é protegida: só entra por PR com os checks do CI (`Lint e formatação`, `Testes (Jest)`, `Build (Next.js)`) verdes. A Vercel faz o deploy (push na `main` = Production, outras branches/PRs = Preview, cada um com o seu banco) e roda as migrations no build (`vercel-build`). Migration que remove/renomeia coluna ou tabela segue a regra de duas etapas da skill `alterar-banco`. Fluxo completo, segredos e limites: `docs/deploy.md`.
+A `main` é protegida: só entra por PR com os checks do CI (`Lint e formatação`, `Segredos (Gitleaks)`, `Testes (Jest)`, `Build (Next.js)`) verdes. O `Testes (Jest)` roda com cobertura (`test:ci`) e reprova abaixo do piso do `jest.config.mjs`. A Vercel faz o deploy (push na `main` = Production, outras branches/PRs = Preview, cada um com o seu banco) e roda as migrations no build (`vercel-build`). Migration que remove/renomeia coluna ou tabela segue a regra de duas etapas da skill `alterar-banco`. Fluxo completo, segredos e limites: `docs/deploy.md`.
 
 ## Domínio
 
@@ -129,7 +132,7 @@ Login por e-mail + senha (`bcryptjs`) com JWT (`jose`) e refresh token em `sessi
 
 ## Definição de pronto
 
-1. `npm test`, `npm run lint` e `npm run format:check` passam.
+1. `npm run test:coverage` (testes + piso de cobertura, como no CI), `npm run lint` e `npm run format:check` passam.
 2. Mudou o schema → migration criada e commitada (nunca editar migration já aplicada). Se ela remove/renomeia algo, está dividida em duas etapas (skill `alterar-banco`).
 3. Endpoint novo → um teste de integração por método e segue o padrão controller → model.
 4. Sem segredos no git (`.env` é local; só `.env.example` é versionado).
@@ -152,7 +155,7 @@ Hoje só existem skills próprias do Ordena (inventário em `docs/skills.md`):
 ## Regras de trabalho
 
 - **TDD:** obrigatório para models e rotas (teste de integração falhando primeiro, depois a implementação), inclusive ao corrigir bug: primeiro o teste que reproduz. Em telas e componentes não é exigido; valide com `npm run lint` e o navegador.
-- **Verificação:** só diga que algo passa/está pronto depois de rodar `npm test`, `npm run lint` e `npm run format:check` e ler a saída. Relate falhas pelo nome, inclusive as que você não causou.
+- **Verificação:** só diga que algo passa/está pronto depois de rodar `npm run test:coverage`, `npm run lint` e `npm run format:check` e ler a saída. Relate falhas pelo nome, inclusive as que você não causou.
 - **Depuração:** ache a causa raiz antes de corrigir. Nunca imprima `.env` nem segredos como "diagnóstico".
 - **Revisão de código:** avalie o feedback tecnicamente antes de aplicar; não concorde por reflexo nem implemente sem verificar. Tom seco, mas com educação básica.
 - **Idioma:** conversa e texto de interface em pt-BR.

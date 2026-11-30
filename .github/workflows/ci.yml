@@ -28,6 +28,26 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
 
+  secrets:
+    name: Segredos (Gitleaks)
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.30.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Histórico inteiro: um segredo apagado num commit posterior continua no histórico.
+          fetch-depth: 0
+      # Binário oficial com checksum conferido (sem action de terceiros nem licença).
+      - name: Instalar gitleaks
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -O "${base}/${file}" -O "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          sha256sum -c --ignore-missing "gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          tar xzf "${file}" gitleaks
+      - run: ./gitleaks git --redact --no-banner --verbose
+
   test:
     name: Testes (Jest)
     runs-on: ubuntu-latest
@@ -55,8 +75,9 @@ jobs:
           cache: npm
       - run: npm ci
       # Não usa `npm test`: ele sobe o Postgres via Docker Compose, aqui é o service container.
-      - run: npm run test:unit
-      - run: npm run test:integration
+      # Unit + integration numa execução só, com cobertura: falha se cair abaixo do piso
+      # definido em jest.config.mjs (coverageThreshold).
+      - run: npm run test:ci
 
   build:
     name: Build (Next.js)
