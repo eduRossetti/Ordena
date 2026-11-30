@@ -1,0 +1,30 @@
+.option {
+  align-items: center;
+  min-height: 2.75rem;
+  padding: var(--base-size-8) var(--base-size-12);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-muted);
+}
+
+.option label {
+  cursor: pointer;
+  font-size: var(--base-text-size-md);
+}
+
+.loading {
+  padding-block: var(--base-size-12);
+}
+
+.loading > div {
+  padding: var(--base-size-12) var(--base-size-8);
+}
+
+.error {
+  padding-block: var(--base-size-4);
+}
+
+.empty {
+  margin: 0;
+  color: var(--fgColor-muted);
+}
