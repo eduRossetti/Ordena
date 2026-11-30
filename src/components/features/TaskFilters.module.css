@@ -1,0 +1,27 @@
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-12);
+  padding-block: var(--base-size-16);
+}
+
+.segmented {
+  /* Alvo de toque ≥ 44px: o Primer fixa 32px na altura do controle. */
+  height: var(--base-size-44);
+}
+
+.segmented button {
+  padding-inline: var(--base-size-4);
+}
+
+.mineRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--base-size-12);
+  min-height: var(--base-size-44);
+}
+
+.mineLabel {
+  color: var(--fgColor-default);
+}

@@ -1,16 +1,16 @@
 'use client';
 
-import { ChecklistIcon } from '@primer/octicons-react';
+import { Suspense } from 'react';
+import GroupTasks from '@/components/features/GroupTasks';
 import TasksHeader from '@/components/features/TasksHeader';
 import WelcomeState from '@/components/features/WelcomeState';
-import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import { useUser } from '@/hooks/useUser';
 
 export default function TasksPage() {
   const { status, user, error, reload } = useUser();
-  const groupName = user?.membership?.groupName;
+  const groupId = user?.membership?.groupId;
 
   return (
     <>
@@ -20,12 +20,10 @@ export default function TasksPage() {
         <LoadingState />
       ) : status === 'error' ? (
         <ErrorState error={error} onRetry={reload} />
-      ) : groupName ? (
-        <EmptyState
-          icon={ChecklistIcon}
-          title={groupName}
-          description="Em breve, suas tarefas aparecem aqui."
-        />
+      ) : groupId ? (
+        <Suspense fallback={<LoadingState />}>
+          <GroupTasks groupId={groupId} userId={user.id} />
+        </Suspense>
       ) : (
         <WelcomeState />
       )}

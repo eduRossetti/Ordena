@@ -6,6 +6,8 @@ export const TABS = [
 
 export function isTabActive(pathname, href) {
   if (!pathname) return false;
-  if (href === '/') return pathname === '/';
+  if (href === '/') {
+    return pathname === '/' || pathname === '/tasks' || pathname.startsWith('/tasks/');
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
