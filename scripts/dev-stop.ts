@@ -16,7 +16,13 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT ?? '3000';
 const DEV_PROCESS = /(npm run dev(\s|$)|next dev|next start|next-server|\.bin\/next(\s|$))/;
 
-function run(command, args) {
+type ProcessInfo = {
+  pid: number;
+  ppid: number;
+  args: string;
+};
+
+function run(command: string, args: string[]): string {
   try {
     return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   } catch {
@@ -24,15 +30,15 @@ function run(command, args) {
   }
 }
 
-function listProcesses() {
+function listProcesses(): ProcessInfo[] {
   return run('ps', ['-eo', 'pid=,ppid=,args='])
     .split('\n')
     .map((line) => line.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/))
-    .filter(Boolean)
+    .filter((match): match is RegExpMatchArray => match !== null)
     .map(([, pid, ppid, args]) => ({ pid: Number(pid), ppid: Number(ppid), args }));
 }
 
-function cwdOf(pid) {
+function cwdOf(pid: number): string | undefined {
   try {
     return readlinkSync(`/proc/${pid}/cwd`);
   } catch {
@@ -45,20 +51,20 @@ function cwdOf(pid) {
   }
 }
 
-function listeningOnPort() {
+function listeningOnPort(): number[] {
   return run('lsof', ['-ti', `tcp:${PORT}`, '-sTCP:LISTEN'])
     .split('\n')
     .filter(Boolean)
     .map(Number);
 }
 
-function isAlive(pid) {
+function isAlive(pid: number): boolean {
   // Zumbi (`Z`): já encerrou, só falta o processo pai coletar. Não conta como vivo.
   const state = run('ps', ['-o', 'stat=', '-p', String(pid)]).trim();
   return state !== '' && !state.startsWith('Z');
 }
 
-function signal(pids, name) {
+function signal(pids: number[], name: NodeJS.Signals): void {
   for (const pid of pids) {
     try {
       process.kill(pid, name);
@@ -68,26 +74,27 @@ function signal(pids, name) {
   }
 }
 
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 // ---------- saída no terminal (cores só em terminal interativo e sem NO_COLOR) ----------
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
-const paint = (code) => (text) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : String(text));
+const paint =
+  (code: string) =>
+  (text: string): string =>
+    useColor ? `\x1b[${code}m${text}\x1b[0m` : String(text);
 const bold = paint('1');
 const dim = paint('2');
 const red = paint('31');
 const green = paint('32');
-const yellow = paint('33');
 const cyan = paint('36');
 
-const ok = (text) => console.log(`  ${green('✔')} ${text}`);
-const warn = (text) => console.log(`  ${yellow('!')} ${text}`);
-const fail = (text) => console.error(`  ${red('✖')} ${text}`);
-const step = (text) => console.log(`\n${cyan('›')} ${bold(text)}`);
+const ok = (text: string): void => console.log(`  ${green('✔')} ${text}`);
+const fail = (text: string): void => console.error(`  ${red('✖')} ${text}`);
+const step = (text: string): void => console.log(`\n${cyan('›')} ${bold(text)}`);
 
 // Nome amigável para o que está sendo encerrado.
-function describe(args) {
+function describe(args: string): string {
   if (/^sh -c/.test(args)) return 'shell do npm run dev';
   if (/next-server/.test(args)) return 'servidor web do Next';
   if (/next dev|\.bin\/next/.test(args)) return 'next dev';
@@ -106,13 +113,13 @@ step('Encerrando o servidor de desenvolvimento');
 const processes = listProcesses();
 
 // Este próprio comando (e quem o chamou: npm, shell) nunca entra na lista.
-const protectedPids = new Set();
+const protectedPids = new Set<number>();
 for (let pid = process.pid; pid > 1 && !protectedPids.has(pid);) {
   protectedPids.add(pid);
   pid = processes.find((p) => p.pid === pid)?.ppid ?? 0;
 }
 
-const targets = new Map();
+const targets = new Map<number, string>();
 for (const { pid, args } of processes) {
   if (protectedPids.has(pid) || !DEV_PROCESS.test(args)) continue;
   if (cwdOf(pid) === ROOT) targets.set(pid, describe(args));
@@ -162,7 +169,8 @@ try {
   ok('Volume apagado ' + dim('(ordena_dev e ordena_test voltam do zero no próximo npm run dev)'));
 } catch (error) {
   fail('Não foi possível derrubar o Postgres. O Docker está rodando?');
-  const detail = String(error.stderr ?? '').trim();
+  const stderr = error && typeof error === 'object' && 'stderr' in error ? error.stderr : '';
+  const detail = String(stderr ?? '').trim();
   if (detail)
     console.error(
       dim(
