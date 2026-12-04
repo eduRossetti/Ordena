@@ -8,7 +8,16 @@ import { useRef, useState } from 'react';
 import { useUser } from '@/hooks/useUser';
 import { apiFetch } from '@/lib/api';
 import { canGoBackTo } from '@/lib/navigation';
+import type { ApiErrorBody, Task } from '@/types/api';
 import styles from './TaskManageActions.module.css';
+
+type Props = {
+  groupId: string;
+  task: Task;
+  onError?: (error: ApiErrorBody) => void;
+  onClearError?: () => void;
+  onPendingChange?: (pending: boolean) => void;
+};
 
 export default function TaskManageActions({
   groupId,
@@ -16,15 +25,15 @@ export default function TaskManageActions({
   onError,
   onClearError,
   onPendingChange,
-}) {
+}: Props) {
   const router = useRouter();
   const { reload: reloadUser } = useUser();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
-  const deleteButtonRef = useRef(null);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
 
-  function updatePending(value) {
+  function updatePending(value: boolean) {
     pendingRef.current = value;
     setPending(value);
     onPendingChange?.(value);
@@ -45,7 +54,7 @@ export default function TaskManageActions({
     }
   }
 
-  async function handleDialogClose(gesture) {
+  async function handleDialogClose(gesture: 'confirm' | 'cancel' | 'close-button' | 'escape') {
     setConfirmOpen(false);
     // O dialog é desmontado: devolve o foco ao botão "Apagar" (em loading, se confirmou).
     requestAnimationFrame(() => deleteButtonRef.current?.focus());

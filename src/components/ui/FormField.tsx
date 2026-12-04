@@ -1,7 +1,15 @@
 'use client';
 
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import { FormControl, TextInput } from '@primer/react';
 import styles from './FormField.module.css';
+
+type Props = Omit<ComponentProps<typeof TextInput>, 'ref'> & {
+  label: string;
+  hint?: ReactNode;
+  error?: string;
+  ref?: Ref<HTMLInputElement>;
+};
 
 /**
  * Campo de texto com label, dica opcional e mensagem de erro.
@@ -16,7 +24,7 @@ export default function FormField({
   ref,
   size = 'large',
   ...inputProps
-}) {
+}: Props) {
   return (
     <FormControl id={id} className={className}>
       <FormControl.Label>{label}</FormControl.Label>

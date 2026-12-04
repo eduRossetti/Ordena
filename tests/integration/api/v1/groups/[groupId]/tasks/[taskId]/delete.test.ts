@@ -6,7 +6,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function deleteTask(groupId, taskId, cookie) {
+function deleteTask(groupId: string, taskId: string, cookie?: string) {
   return DELETE(
     new Request(`http://localhost/api/v1/groups/${groupId}/tasks/${taskId}`, {
       method: 'DELETE',

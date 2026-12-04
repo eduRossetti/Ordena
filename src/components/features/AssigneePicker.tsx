@@ -3,7 +3,19 @@
 import { Checkbox, CheckboxGroup, FormControl, Text } from '@primer/react';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
+import type { ApiErrorBody, GroupMember } from '@/types/api';
 import styles from './AssigneePicker.module.css';
+
+type Props = {
+  status?: 'loading' | 'ready' | 'error';
+  members?: GroupMember[];
+  value?: string[];
+  onChange?: (nextIds: string[]) => void;
+  currentUserId?: string;
+  error?: ApiErrorBody | null;
+  onRetry?: () => void;
+  validationError?: string;
+};
 
 export default function AssigneePicker({
   status = 'ready',
@@ -14,10 +26,10 @@ export default function AssigneePicker({
   error,
   onRetry,
   validationError,
-}) {
+}: Props) {
   const selectedIds = new Set(value);
 
-  function handleToggle(userId) {
+  function handleToggle(userId: string) {
     if (!onChange) return;
     if (selectedIds.has(userId)) {
       onChange(value.filter((id) => id !== userId));

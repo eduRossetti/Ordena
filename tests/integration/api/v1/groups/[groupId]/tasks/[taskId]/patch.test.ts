@@ -5,7 +5,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function patchTask(groupId, taskId, body, cookie) {
+function patchTask(groupId: string, taskId: string, body: unknown, cookie?: string) {
   return PATCH(
     new Request(`http://localhost/api/v1/groups/${groupId}/tasks/${taskId}`, {
       method: 'PATCH',
@@ -157,7 +157,9 @@ describe('PATCH /api/v1/groups/[groupId]/tasks/[taskId]', () => {
     expect(res2.status).toBe(200);
     const body2 = await res2.json();
     expect(body2.description).toBe('Detalhe do admin');
-    expect(body2.assignees.map((a) => a.userId).sort()).toEqual([owner.id, admin.id].sort());
+    expect(body2.assignees.map((a: { userId: string }) => a.userId).sort()).toEqual(
+      [owner.id, admin.id].sort(),
+    );
 
     const ownerSession = await orchestrator.createSession(owner);
     const res3 = await patchTask(group.id, task.id, { assigneeIds: [] }, ownerSession.cookie);

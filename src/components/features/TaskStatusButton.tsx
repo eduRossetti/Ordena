@@ -6,7 +6,16 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import StatusBanner from '@/components/ui/StatusBanner';
 import { apiFetch } from '@/lib/api';
+import type { ApiErrorBody, Task } from '@/types/api';
 import styles from './TaskStatusButton.module.css';
+
+type Props = {
+  groupId: string;
+  task: Task;
+  onUpdated: (nextTask: Task) => void;
+  onNotFound?: (error: ApiErrorBody) => void;
+  disabled?: boolean;
+};
 
 export default function TaskStatusButton({
   groupId,
@@ -14,13 +23,13 @@ export default function TaskStatusButton({
   onUpdated,
   onNotFound,
   disabled = false,
-}) {
+}: Props) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [apiError, setApiError] = useState(null);
+  const [apiError, setApiError] = useState<ApiErrorBody | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const pendingRef = useRef(false);
-  const alertRef = useRef(null);
+  const alertRef = useRef<HTMLDivElement>(null);
 
   const isDone = task.status === 'DONE';
 
@@ -33,7 +42,7 @@ export default function TaskStatusButton({
     setApiError(null);
     setStatusMessage('');
 
-    const result = await apiFetch(`/groups/${groupId}/tasks/${encodeURIComponent(task.id)}`, {
+    const result = await apiFetch<Task>(`/groups/${groupId}/tasks/${encodeURIComponent(task.id)}`, {
       method: 'PATCH',
       body: { status: nextStatus },
     });

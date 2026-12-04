@@ -7,7 +7,12 @@ import NotificationBell from '@/components/features/NotificationBell';
 import PageHeader from '@/components/ui/PageHeader';
 import styles from './TasksHeader.module.css';
 
-export default function TasksHeader({ canCreate = false, onNotificationsClick }) {
+type Props = {
+  canCreate?: boolean;
+  onNotificationsClick?: () => void;
+};
+
+export default function TasksHeader({ canCreate = false, onNotificationsClick }: Props) {
   return (
     <PageHeader title="Tarefas">
       <div className={styles.actions}>

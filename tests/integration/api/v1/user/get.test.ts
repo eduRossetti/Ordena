@@ -8,7 +8,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function getUser(cookie) {
+function getUser(cookie?: string) {
   return GET(
     new Request('http://localhost/api/v1/user', {
       headers: cookie ? { cookie } : {},
@@ -19,7 +19,14 @@ function getUser(cookie) {
 
 const secret = () => new TextEncoder().encode(process.env.JWT_SECRET);
 
-function forgeToken(user, { exp = '15m', secretKey = secret(), alg = 'HS256' } = {}) {
+function forgeToken(
+  user: { id: string; username: string; name: string },
+  {
+    exp = '15m',
+    secretKey = secret(),
+    alg = 'HS256',
+  }: { exp?: string | number; secretKey?: Uint8Array; alg?: string } = {},
+) {
   return new SignJWT({ username: user.username, name: user.name, sid: 'x' })
     .setProtectedHeader({ alg })
     .setSubject(user.id)
@@ -123,7 +130,7 @@ describe('GET /api/v1/user', () => {
 
   test('retorna 401 com alg none', async () => {
     const user = await orchestrator.createUser();
-    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const unsigned = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({
       sub: user.id,
       iss: 'ordena',

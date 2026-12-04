@@ -2,7 +2,7 @@
 
 import { Button, FormControl, Radio, RadioGroup, Stack } from '@primer/react';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import AssigneePicker from '@/components/features/AssigneePicker';
 import FormField from '@/components/ui/FormField';
 import StatusBanner from '@/components/ui/StatusBanner';
@@ -11,17 +11,20 @@ import { useGroupMembers } from '@/hooks/useGroupMembers';
 import { useUser } from '@/hooks/useUser';
 import { apiFetch } from '@/lib/api';
 import { canGoBackInApp, canGoBackTo } from '@/lib/navigation';
-import { PRIORITY_LABELS, sameIds, taskToFormValues } from '@/lib/tasks';
+import { PRIORITY_LABELS, sameIds, taskToFormValues, type TaskFormValues } from '@/lib/tasks';
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
   validateTaskForm,
+  type FieldErrors,
+  type TaskInputField,
 } from '@/lib/validation/task';
+import type { ApiErrorBody, Task, TaskPriority } from '@/types/api';
 import styles from './TaskForm.module.css';
 
-const FIELDS = ['title', 'description', 'priority', 'dueDate', 'assigneeIds'];
-const PRIORITY_OPTIONS = ['LOW', 'MEDIUM', 'HIGH'];
-const initialValues = {
+const FIELDS: TaskInputField[] = ['title', 'description', 'priority', 'dueDate', 'assigneeIds'];
+const PRIORITY_OPTIONS: TaskPriority[] = ['LOW', 'MEDIUM', 'HIGH'];
+const initialValues: TaskFormValues = {
   title: '',
   description: '',
   priority: 'MEDIUM',
@@ -29,7 +32,15 @@ const initialValues = {
   assigneeIds: [],
 };
 
-export default function TaskForm({ groupId, userId, task = null }) {
+type TextFieldName = 'title' | 'description' | 'dueDate';
+
+type Props = {
+  groupId: string;
+  userId: string;
+  task?: Task | null;
+};
+
+export default function TaskForm({ groupId, userId, task = null }: Props) {
   const router = useRouter();
   const { reload: reloadUser } = useUser();
   const {
@@ -40,17 +51,19 @@ export default function TaskForm({ groupId, userId, task = null }) {
   } = useGroupMembers(groupId);
 
   const isEditing = Boolean(task);
-  const taskPath = isEditing ? `/tasks/${encodeURIComponent(task.id)}` : null;
+  const taskPath = task ? `/tasks/${encodeURIComponent(task.id)}` : null;
 
-  const [initialFormValues] = useState(() => (task ? taskToFormValues(task) : initialValues));
-  const [values, setValues] = useState(initialFormValues);
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [apiError, setApiError] = useState(null);
+  const [initialFormValues] = useState<TaskFormValues>(() =>
+    task ? taskToFormValues(task) : initialValues,
+  );
+  const [values, setValues] = useState<TaskFormValues>(initialFormValues);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<TaskInputField>>({});
+  const [apiError, setApiError] = useState<ApiErrorBody | null>(null);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
-  const formRef = useRef(null);
-  const alertRef = useRef(null);
-  const assigneesRef = useRef(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+  const assigneesRef = useRef<HTMLDivElement>(null);
 
   // Com a lista carregada, ignora quem não é mais membro. Sem ela (carregando ou com erro),
   // mantém a seleção intacta: o envio fica bloqueado até a lista voltar (veja handleSubmit).
@@ -60,39 +73,41 @@ export default function TaskForm({ groupId, userId, task = null }) {
     : values.assigneeIds;
   const assigneesError = membersReady ? undefined : fieldErrors.assigneeIds;
 
-  function focusField(name) {
+  function focusField(name: TaskInputField) {
     if (name === 'assigneeIds') {
       assigneesRef.current?.focus();
       return;
     }
     const element = formRef.current?.elements.namedItem(name);
     if (!element) return;
-    if (typeof element.focus === 'function') {
+    if (element instanceof HTMLElement) {
       element.focus();
-    } else if (element[0] && typeof element[0].focus === 'function') {
+    } else if (element instanceof RadioNodeList && element[0] instanceof HTMLElement) {
       element[0].focus();
     }
   }
 
-  function handleChange(event) {
-    const { name, value } = event.target;
+  function handleChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+    const name = event.target.name as TextFieldName;
+    const { value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
     setFieldErrors((current) => (current[name] ? { ...current, [name]: undefined } : current));
   }
 
-  function handlePriorityChange(selected) {
+  function handlePriorityChange(selected: string | null) {
     if (!selected) return;
-    setValues((current) => ({ ...current, priority: selected }));
+    setValues((current) => ({ ...current, priority: selected as TaskPriority }));
     setFieldErrors((current) => (current.priority ? { ...current, priority: undefined } : current));
   }
 
-  function handleAssigneesChange(nextIds) {
+  function handleAssigneesChange(nextIds: string[]) {
     setValues((current) => ({ ...current, assigneeIds: nextIds }));
   }
 
   // Na edição, só usa o "voltar" quando a tela anterior é o detalhe desta tarefa; senão abre o
   // detalhe, para a pessoa ver o resultado (e não cair noutra tela do histórico).
   function goToTask() {
+    if (!taskPath) return;
     if (canGoBackTo(taskPath)) {
       router.back();
     } else {
@@ -116,22 +131,25 @@ export default function TaskForm({ groupId, userId, task = null }) {
     goToTask();
   }
 
-  function showError(error) {
+  function showError(error: ApiErrorBody) {
     pendingRef.current = false;
     setPending(false);
     setApiError(error);
     requestAnimationFrame(() => alertRef.current?.focus());
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pendingRef.current) return;
 
     const dueDateInput = formRef.current?.elements.namedItem('dueDate');
-    const { data, fieldErrors: errors } = validateTaskForm(
+    const dueDateBadInput =
+      dueDateInput instanceof HTMLInputElement && dueDateInput.validity.badInput;
+    const { data, fieldErrors: validationErrors } = validateTaskForm(
       { ...values, assigneeIds: activeAssigneeIds },
-      { dueDateBadInput: Boolean(dueDateInput?.validity?.badInput) },
+      { dueDateBadInput },
     );
+    const errors: FieldErrors<TaskInputField> = { ...validationErrors };
 
     // Sem a lista de membros não dá para conferir (nem desmarcar) os responsáveis escolhidos;
     // enviar sem eles gravaria a tarefa sem responsáveis sem a pessoa perceber. Na edição, os
@@ -156,11 +174,11 @@ export default function TaskForm({ groupId, userId, task = null }) {
 
     pendingRef.current = true;
     setPending(true);
-    const endpoint = isEditing
+    const endpoint = task
       ? `/groups/${groupId}/tasks/${encodeURIComponent(task.id)}`
       : `/groups/${groupId}/tasks`;
-    const result = await apiFetch(endpoint, {
-      method: isEditing ? 'PATCH' : 'POST',
+    const result = await apiFetch<Task>(endpoint, {
+      method: task ? 'PATCH' : 'POST',
       body: data,
     });
 
@@ -199,7 +217,7 @@ export default function TaskForm({ groupId, userId, task = null }) {
     router.replace('/');
   }
 
-  function fieldProps(name) {
+  function fieldProps(name: TextFieldName) {
     return {
       name,
       value: values[name],

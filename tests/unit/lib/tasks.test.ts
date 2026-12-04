@@ -53,6 +53,7 @@ describe('parseStatusFilter', () => {
   test.each([null, undefined, '', 'DOING', 'done', 'XYZ', 'all', 123])(
     'cai em TODO (A fazer) para valor inválido ou ausente %p',
     (value) => {
+      // @ts-expect-error entrada inválida de propósito: testa fallback para número/valor inválido
       expect(parseStatusFilter(value)).toBe('TODO');
     },
   );
@@ -79,7 +80,9 @@ describe('filterMine', () => {
 
   test('não quebra com lista vazia ou userId ausente', () => {
     expect(filterMine([], 'u1')).toEqual([]);
+    // @ts-expect-error entrada inválida de propósito: userId nulo
     expect(filterMine(tasks, null)).toEqual([]);
+    // @ts-expect-error entrada inválida de propósito: lista nula
     expect(filterMine(null, 'u1')).toEqual([]);
   });
 });
@@ -134,6 +137,7 @@ describe('formatDueDate', () => {
   test.each([null, undefined, '', 'abc', 123])(
     'devolve null para valor ausente ou inválido %p',
     (value) => {
+      // @ts-expect-error entrada inválida de propósito: número no lugar de string ISO
       expect(formatDueDate(value)).toBeNull();
     },
   );
@@ -149,6 +153,7 @@ describe('formatDateTime', () => {
   test.each([null, undefined, '', 'abc', 123])(
     'devolve null para valor ausente ou inválido %p',
     (value) => {
+      // @ts-expect-error entrada inválida de propósito: número no lugar de string ISO
       expect(formatDateTime(value)).toBeNull();
     },
   );
@@ -159,8 +164,8 @@ describe('canManageTask', () => {
   const taskWithoutAuthor = { id: 't2', createdBy: null };
 
   test('permite sempre para OWNER e ADMIN, mesmo se autor excluiu a conta', () => {
-    const owner = { id: 'u-owner', membership: { role: 'OWNER' } };
-    const admin = { id: 'u-admin', membership: { role: 'ADMIN' } };
+    const owner = { id: 'u-owner', membership: { role: 'OWNER' as const } };
+    const admin = { id: 'u-admin', membership: { role: 'ADMIN' as const } };
 
     expect(canManageTask(taskFromAuthor, owner)).toBe(true);
     expect(canManageTask(taskWithoutAuthor, owner)).toBe(true);
@@ -169,8 +174,8 @@ describe('canManageTask', () => {
   });
 
   test('permite para MEMBER somente quando é o autor da tarefa', () => {
-    const author = { id: 'author-1', membership: { role: 'MEMBER' } };
-    const otherMember = { id: 'member-2', membership: { role: 'MEMBER' } };
+    const author = { id: 'author-1', membership: { role: 'MEMBER' as const } };
+    const otherMember = { id: 'member-2', membership: { role: 'MEMBER' as const } };
 
     expect(canManageTask(taskFromAuthor, author)).toBe(true);
     expect(canManageTask(taskFromAuthor, otherMember)).toBe(false);
@@ -178,7 +183,7 @@ describe('canManageTask', () => {
   });
 
   test('devolve false quando tarefa ou membership está ausente', () => {
-    const owner = { id: 'u-owner', membership: { role: 'OWNER' } };
+    const owner = { id: 'u-owner', membership: { role: 'OWNER' as const } };
     const noGroup = { id: 'author-1', membership: null };
 
     expect(canManageTask(null, owner)).toBe(false);
@@ -255,7 +260,9 @@ describe('sameIds', () => {
   });
 
   test('trata valores que não são lista como lista vazia', () => {
+    // @ts-expect-error entrada inválida de propósito: undefined no lugar de array
     expect(sameIds(undefined, [])).toBe(true);
+    // @ts-expect-error entrada inválida de propósito: null no lugar de array
     expect(sameIds(null, ['a'])).toBe(false);
   });
 });

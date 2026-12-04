@@ -19,9 +19,16 @@ import {
   formatDateTime,
   formatDueDate,
 } from '@/lib/tasks';
+import type { ApiErrorBody, CurrentUser, Task } from '@/types/api';
 import styles from './TaskDetail.module.css';
 
-function PersonLine({ name, username, isCurrentUser }) {
+type PersonLineProps = {
+  name: string;
+  username: string;
+  isCurrentUser: boolean;
+};
+
+function PersonLine({ name, username, isCurrentUser }: PersonLineProps) {
   return (
     <span className={styles.person}>
       <span className={styles.personName}>{isCurrentUser ? `${name} (você)` : name}</span>
@@ -30,23 +37,29 @@ function PersonLine({ name, username, isCurrentUser }) {
   );
 }
 
-export default function TaskDetail({ groupId, taskId, user }) {
+type Props = {
+  groupId: string;
+  taskId: string;
+  user: CurrentUser;
+};
+
+export default function TaskDetail({ groupId, taskId, user }: Props) {
   const userId = user?.id;
   const { status, task, error, reload, setTask } = useTask(groupId, taskId);
   const { reload: reloadUser } = useUser();
-  const [notFoundError, setNotFoundError] = useState(null);
-  const [manageError, setManageError] = useState(null);
+  const [notFoundError, setNotFoundError] = useState<ApiErrorBody | null>(null);
+  const [manageError, setManageError] = useState<ApiErrorBody | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const manageErrorRef = useRef(null);
+  const manageErrorRef = useRef<HTMLDivElement>(null);
   const isNotFound = Boolean(notFoundError) || (status === 'error' && error?.statusCode === 404);
 
   // Status salvo com sucesso: um erro antigo de editar/apagar não vale mais.
-  function handleStatusUpdated(nextTask) {
+  function handleStatusUpdated(nextTask: Task) {
     setTask(nextTask);
     setManageError(null);
   }
 
-  function handleManageError(nextError) {
+  function handleManageError(nextError: ApiErrorBody) {
     setManageError(nextError);
     requestAnimationFrame(() => manageErrorRef.current?.focus());
   }

@@ -12,7 +12,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function deleteInvite(groupId, inviteId, cookie) {
+function deleteInvite(groupId: string, inviteId: string, cookie?: string) {
   return DELETE(
     new Request(`http://localhost/api/v1/groups/${groupId}/invites/${inviteId}`, {
       method: 'DELETE',
@@ -38,14 +38,14 @@ describe('DELETE /api/v1/groups/[groupId]/invites/[inviteId]', () => {
     const res1 = await deleteInvite(group.id, invite1.id, ownerSession.cookie);
     expect(res1.status).toBe(204);
     const canceled1 = await prisma.groupInvite.findUnique({ where: { id: invite1.id } });
-    expect(canceled1.status).toBe('CANCELED');
-    expect(canceled1.respondedAt).not.toBeNull();
+    expect(canceled1?.status).toBe('CANCELED');
+    expect(canceled1?.respondedAt).not.toBeNull();
 
     const adminSession = await orchestrator.createSession(admin);
     const res2 = await deleteInvite(group.id, invite2.id, adminSession.cookie);
     expect(res2.status).toBe(204);
     const canceled2 = await prisma.groupInvite.findUnique({ where: { id: invite2.id } });
-    expect(canceled2.status).toBe('CANCELED');
+    expect(canceled2?.status).toBe('CANCELED');
   });
 
   test('retorna 403 quando MEMBER tenta cancelar convite', async () => {

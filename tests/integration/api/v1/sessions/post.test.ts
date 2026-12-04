@@ -7,7 +7,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function login(body) {
+function login(body: unknown) {
   return POST(
     new Request('http://localhost/api/v1/sessions', {
       method: 'POST',
@@ -18,7 +18,7 @@ function login(body) {
   );
 }
 
-function cookiesOf(response) {
+function cookiesOf(response: Response): Record<string, string> {
   return Object.fromEntries(
     response.headers.getSetCookie().map((line) => [line.split('=')[0], line]),
   );
@@ -70,7 +70,7 @@ describe('POST /api/v1/sessions', () => {
       iat: expect.any(Number),
       exp: expect.any(Number),
     });
-    expect(payload.exp - payload.iat).toBe(900);
+    expect(payload.exp! - payload.iat!).toBe(900);
   });
 
   test('grava só o hash do refresh token', async () => {

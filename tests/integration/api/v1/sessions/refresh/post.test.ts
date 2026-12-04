@@ -7,7 +7,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function refresh(refreshToken) {
+function refresh(refreshToken?: string) {
   return POST(
     new Request('http://localhost/api/v1/sessions/refresh', {
       method: 'POST',
@@ -17,7 +17,7 @@ function refresh(refreshToken) {
   );
 }
 
-function cookieValue(response, name) {
+function cookieValue(response: Response, name: string): string | undefined {
   const line = response.headers.getSetCookie().find((c) => c.startsWith(`${name}=`));
   return line?.split(';')[0].split('=')[1];
 }
@@ -39,9 +39,11 @@ describe('POST /api/v1/sessions/refresh', () => {
     expect(cookieValue(response, 'access_token')).toBeTruthy();
 
     const old = await prisma.session.findUnique({ where: { tokenHash: hashToken(refreshToken) } });
-    expect(old.revokedAt).not.toBeNull();
-    const fresh = await prisma.session.findUnique({ where: { tokenHash: hashToken(newRefresh) } });
-    expect(fresh.revokedAt).toBeNull();
+    expect(old?.revokedAt).not.toBeNull();
+    const fresh = await prisma.session.findUnique({
+      where: { tokenHash: hashToken(newRefresh!) },
+    });
+    expect(fresh?.revokedAt).toBeNull();
   });
 
   test('o refresh novo também funciona (cadeia de rotações)', async () => {

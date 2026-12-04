@@ -3,25 +3,30 @@
 import { Button, Link, Stack, Text } from '@primer/react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import FormField from '@/components/ui/FormField';
 import PasswordField from '@/components/ui/PasswordField';
 import StatusBanner from '@/components/ui/StatusBanner';
 import { apiFetch } from '@/lib/api';
 import { SIGNUP_EMAIL_KEY } from '@/lib/session-storage-keys';
-import { validateLogin } from '@/lib/validation/user';
+import { validateLogin, type FieldErrors, type LoginField } from '@/lib/validation/user';
+import type { ApiErrorBody } from '@/types/api';
 import styles from './AuthForm.module.css';
 
-const FIELDS = ['email', 'password'];
+const FIELDS: LoginField[] = ['email', 'password'];
 
-export default function LoginForm({ created = false }) {
+type Props = {
+  created?: boolean;
+};
+
+export default function LoginForm({ created = false }: Props) {
   const router = useRouter();
-  const [values, setValues] = useState({ email: '', password: '' });
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [apiError, setApiError] = useState(null);
+  const [values, setValues] = useState<Record<LoginField, string>>({ email: '', password: '' });
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<LoginField>>({});
+  const [apiError, setApiError] = useState<ApiErrorBody | null>(null);
   const [pending, setPending] = useState(false);
-  const formRef = useRef(null);
-  const alertRef = useRef(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
 
   // Depois do cadastro: preenche o e-mail e leva o foco para a senha.
   // Lido no efeito (não no render) para o HTML do servidor e o do navegador baterem.
@@ -41,17 +46,19 @@ export default function LoginForm({ created = false }) {
     focusField('password');
   }, [created]);
 
-  function focusField(name) {
-    formRef.current?.elements.namedItem(name)?.focus();
+  function focusField(name: LoginField) {
+    const element = formRef.current?.elements.namedItem(name);
+    if (element instanceof HTMLElement) element.focus();
   }
 
-  function handleChange(event) {
-    const { name, value } = event.target;
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const name = event.target.name as LoginField;
+    const { value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
     setFieldErrors((current) => (current[name] ? { ...current, [name]: undefined } : current));
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
 
@@ -86,7 +93,7 @@ export default function LoginForm({ created = false }) {
     requestAnimationFrame(() => alertRef.current?.focus());
   }
 
-  function fieldProps(name) {
+  function fieldProps(name: LoginField) {
     return {
       name,
       value: values[name],

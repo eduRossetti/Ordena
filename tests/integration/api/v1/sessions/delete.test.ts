@@ -7,7 +7,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function logout(cookie) {
+function logout(cookie?: string) {
   return DELETE(
     new Request('http://localhost/api/v1/sessions', {
       method: 'DELETE',
@@ -33,7 +33,7 @@ describe('DELETE /api/v1/sessions', () => {
     const stored = await prisma.session.findUnique({
       where: { tokenHash: hashToken(refreshToken) },
     });
-    expect(stored.revokedAt).not.toBeNull();
+    expect(stored?.revokedAt).not.toBeNull();
   });
 
   test('só revoga a sessão do aparelho, não as outras', async () => {

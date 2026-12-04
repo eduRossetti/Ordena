@@ -1,17 +1,38 @@
 import { prisma } from 'infra/database';
+import type {
+  $Enums,
+  Group,
+  GroupInvite,
+  GroupMember,
+  Prisma,
+  Task,
+  User,
+} from 'infra/prisma/generated/client';
 import bcrypt from 'bcryptjs';
-import session from '@/models/session';
+import session, { type SessionResult } from '@/models/session';
+
+export type CreatedUser = User & { password: string };
+export type CreatedSession = SessionResult & { cookie: string };
+
+type UserOverrides = Partial<Prisma.UserCreateInput> & { password?: string };
+type GroupOverrides = Partial<Omit<Prisma.GroupCreateInput, 'members'>>;
+type InviteOverrides = Partial<
+  Omit<Prisma.GroupInviteUncheckedCreateInput, 'groupId' | 'invitedUserId' | 'invitedById'>
+>;
+type TaskOverrides = Partial<Omit<Prisma.TaskUncheckedCreateInput, 'groupId' | 'createdById'>> & {
+  assigneeIds?: string[];
+};
 
 let counter = 0;
 
-async function clearDatabase() {
+async function clearDatabase(): Promise<void> {
   await prisma.$executeRawUnsafe(
     'TRUNCATE TABLE task_assignees, tasks, group_invites, group_members, groups, sessions, users CASCADE',
   );
 }
 
 // Grava direto no banco (sem passar pelo model) com senha conhecida.
-async function createUser(overrides = {}) {
+async function createUser(overrides: UserOverrides = {}): Promise<CreatedUser> {
   counter += 1;
   const password = overrides.password ?? 'senha-forte-123';
   const { password: _ignored, ...rest } = overrides;
@@ -28,7 +49,9 @@ async function createUser(overrides = {}) {
 }
 
 // Faz login pelo model e devolve os tokens e a string `Cookie` pronta para a request.
-async function createSession(user) {
+async function createSession(
+  user: Pick<CreatedUser, 'email' | 'password'>,
+): Promise<CreatedSession> {
   const tokens = await session.create({ email: user.email, password: user.password });
   return {
     ...tokens,
@@ -37,7 +60,10 @@ async function createSession(user) {
 }
 
 // Cria grupo e coloca `owner` como OWNER direto no banco.
-async function createGroup(owner, overrides = {}) {
+async function createGroup(
+  owner: Pick<User, 'id'>,
+  overrides: GroupOverrides = {},
+): Promise<Group> {
   counter += 1;
   return prisma.group.create({
     data: {
@@ -55,7 +81,11 @@ async function createGroup(owner, overrides = {}) {
 }
 
 // Adiciona usuário como membro do grupo direto no banco.
-function addMember(group, user, role = 'MEMBER') {
+function addMember(
+  group: Pick<Group, 'id'>,
+  user: Pick<User, 'id'>,
+  role: $Enums.GroupRole = 'MEMBER',
+): Promise<GroupMember> {
   return prisma.groupMember.create({
     data: {
       groupId: group.id,
@@ -66,7 +96,12 @@ function addMember(group, user, role = 'MEMBER') {
 }
 
 // Cria convite direto no banco.
-function createInvite(group, invitedUser, invitedBy, overrides = {}) {
+function createInvite(
+  group: Pick<Group, 'id'>,
+  invitedUser: Pick<User, 'id'>,
+  invitedBy: Pick<User, 'id'> | null | undefined,
+  overrides: InviteOverrides = {},
+): Promise<GroupInvite> {
   return prisma.groupInvite.create({
     data: {
       groupId: group.id,
@@ -78,7 +113,11 @@ function createInvite(group, invitedUser, invitedBy, overrides = {}) {
 }
 
 // Cria tarefa direto no banco (com assignees opcionais via `assigneeIds`).
-async function createTask(group, createdBy, overrides = {}) {
+async function createTask(
+  group: Pick<Group, 'id'>,
+  createdBy: Pick<User, 'id'> | null | undefined,
+  overrides: TaskOverrides = {},
+): Promise<Task> {
   counter += 1;
   const { assigneeIds = [], ...rest } = overrides;
   return prisma.task.create({

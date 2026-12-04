@@ -2,10 +2,12 @@
 
 import { EyeClosedIcon, EyeIcon } from '@primer/octicons-react';
 import { TextInput } from '@primer/react';
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import FormField from '@/components/ui/FormField';
 
-export default function PasswordField(props) {
+type Props = Omit<ComponentProps<typeof FormField>, 'type' | 'trailingAction'>;
+
+export default function PasswordField(props: Props) {
   const [visible, setVisible] = useState(false);
 
   return (

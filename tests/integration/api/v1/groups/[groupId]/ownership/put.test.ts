@@ -6,7 +6,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function putOwnership(groupId, body, cookie) {
+function putOwnership(groupId: string, body: unknown, cookie?: string) {
   return PUT(
     new Request(`http://localhost/api/v1/groups/${groupId}/ownership`, {
       method: 'PUT',
@@ -42,8 +42,8 @@ describe('PUT /api/v1/groups/[groupId]/ownership', () => {
     const newOwnerMembership = await prisma.groupMember.findUnique({
       where: { userId: member.id },
     });
-    expect(oldOwnerMembership.role).toBe('ADMIN');
-    expect(newOwnerMembership.role).toBe('OWNER');
+    expect(oldOwnerMembership?.role).toBe('ADMIN');
+    expect(newOwnerMembership?.role).toBe('OWNER');
   });
 
   test('retorna 403 quando ADMIN ou MEMBER tenta transferir posse', async () => {

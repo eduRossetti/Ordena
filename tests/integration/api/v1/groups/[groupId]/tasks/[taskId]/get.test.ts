@@ -6,7 +6,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function getTask(groupId, taskId, cookie) {
+function getTask(groupId: string, taskId: string, cookie?: string) {
   return GET(
     new Request(`http://localhost/api/v1/groups/${groupId}/tasks/${taskId}`, {
       headers: cookie ? { cookie } : {},

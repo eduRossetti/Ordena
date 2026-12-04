@@ -46,7 +46,7 @@ describe('isTabActive', () => {
 describe('canGoBackInApp', () => {
   const location = { origin: 'https://ordena.app' };
 
-  function windowWith(urls, index) {
+  function windowWith(urls: string[], index: number) {
     return {
       location,
       history: { length: urls.length },
@@ -79,7 +79,7 @@ describe('canGoBackInApp', () => {
 describe('canGoBackTo', () => {
   const location = { origin: 'https://ordena.app' };
 
-  function windowWith(urls, index) {
+  function windowWith(urls: string[], index: number) {
     return {
       location,
       history: { length: urls.length },

@@ -1,29 +1,41 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { UserContext } from '@/hooks/useUser';
-import { apiFetch } from '@/lib/api';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { UserContext, type UserContextValue } from '@/hooks/useUser';
+import { apiFetch, type ApiResult } from '@/lib/api';
+import type { ApiErrorBody, CurrentUser } from '@/types/api';
 
-export default function UserProvider({ children }) {
+type UserState =
+  | { status: 'loading'; user: null; error: null; refreshing: boolean }
+  | { status: 'ready'; user: CurrentUser; error: null; refreshing: boolean }
+  | { status: 'error'; user: null; error: ApiErrorBody; refreshing: boolean };
+
+type ReloadResolver = (result: ApiResult<CurrentUser> | null) => void;
+
+type Props = {
+  children: ReactNode;
+};
+
+export default function UserProvider({ children }: Props) {
   const router = useRouter();
   const [reloadCount, setReloadCount] = useState(0);
-  const [state, setState] = useState({
+  const [state, setState] = useState<UserState>({
     status: 'loading',
     user: null,
     error: null,
     refreshing: false,
   });
-  const pendingResolversRef = useRef([]);
+  const pendingResolversRef = useRef<ReloadResolver[]>([]);
 
   const reload = useCallback(() => {
-    return new Promise((resolve) => {
+    return new Promise<ApiResult<CurrentUser> | null>((resolve) => {
       pendingResolversRef.current.push(resolve);
       // Com dados já carregados, mantém a tela (status 'ready') e só marca `refreshing`.
       setState((current) =>
-        current.user
+        current.status === 'ready'
           ? { ...current, refreshing: true }
-          : { ...current, status: 'loading', error: null },
+          : { status: 'loading', user: null, error: null, refreshing: false },
       );
       setReloadCount((count) => count + 1);
     });
@@ -42,12 +54,12 @@ export default function UserProvider({ children }) {
   useEffect(() => {
     const controller = new AbortController();
 
-    function flushResolvers(result) {
+    function flushResolvers(result: ApiResult<CurrentUser>) {
       const resolvers = pendingResolversRef.current.splice(0);
       for (const resolve of resolvers) resolve(result);
     }
 
-    apiFetch('/user', { signal: controller.signal })
+    apiFetch<CurrentUser>('/user', { signal: controller.signal })
       .then((result) => {
         // Abortado por um reload mais novo: a resposta é velha, só a mais recente vale.
         if (controller.signal.aborted) return;
@@ -68,7 +80,7 @@ export default function UserProvider({ children }) {
     return () => controller.abort();
   }, [reloadCount, router]);
 
-  const value = useMemo(() => ({ ...state, reload }), [state, reload]);
+  const value = useMemo<UserContextValue>(() => ({ ...state, reload }), [state, reload]);
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 }

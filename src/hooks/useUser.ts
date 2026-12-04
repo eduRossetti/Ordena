@@ -1,12 +1,15 @@
 'use client';
 
 import { createContext, useContext } from 'react';
+import type { ApiResult } from '@/lib/api';
 import type { ApiErrorBody, CurrentUser } from '@/types/api';
 
+export type ReloadUser = () => Promise<ApiResult<CurrentUser> | null>;
+
 export type UserContextValue =
-  | { status: 'loading'; user: null; error: null; reload: () => void }
-  | { status: 'ready'; user: CurrentUser; error: null; reload: () => void }
-  | { status: 'error'; user: null; error: ApiErrorBody; reload: () => void };
+  | { status: 'loading'; user: null; error: null; refreshing: boolean; reload: ReloadUser }
+  | { status: 'ready'; user: CurrentUser; error: null; refreshing: boolean; reload: ReloadUser }
+  | { status: 'error'; user: null; error: ApiErrorBody; refreshing: boolean; reload: ReloadUser };
 
 export const UserContext = createContext<UserContextValue | null>(null);
 

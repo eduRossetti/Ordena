@@ -1,9 +1,17 @@
 'use client';
 
+import type { ComponentType, ReactNode } from 'react';
 import { Heading, Stack, Text } from '@primer/react';
 import styles from './EmptyState.module.css';
 
-export default function EmptyState({ icon: Icon, title, description, children }) {
+type Props = {
+  icon?: ComponentType<{ size?: number }>;
+  title: string;
+  description?: string;
+  children?: ReactNode;
+};
+
+export default function EmptyState({ icon: Icon, title, description, children }: Props) {
   return (
     <div className={styles.container}>
       {Icon ? (

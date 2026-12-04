@@ -5,7 +5,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function getGroup(groupId, cookie) {
+function getGroup(groupId: string, cookie?: string) {
   return GET(
     new Request(`http://localhost/api/v1/groups/${groupId}`, {
       headers: cookie ? { cookie } : {},

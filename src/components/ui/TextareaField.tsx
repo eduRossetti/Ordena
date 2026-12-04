@@ -1,7 +1,16 @@
 'use client';
 
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import { FormControl, Textarea } from '@primer/react';
 import styles from './TextareaField.module.css';
+
+type Props = Omit<ComponentProps<typeof Textarea>, 'ref' | 'maxLength'> & {
+  label: string;
+  hint?: ReactNode;
+  error?: string;
+  ref?: Ref<HTMLTextAreaElement>;
+  maxLength?: number;
+};
 
 /**
  * Campo multilinha com label, dica opcional, contador informativo e mensagem de erro.
@@ -18,7 +27,7 @@ export default function TextareaField({
   value = '',
   maxLength,
   ...textareaProps
-}) {
+}: Props) {
   const count = typeof value === 'string' ? value.length : 0;
   const hasCounter = typeof maxLength === 'number';
   const overLimit = hasCounter && count > maxLength;

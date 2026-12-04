@@ -9,7 +9,7 @@ beforeAll(() => {
   process.env.JWT_SECRET = SECRET;
 });
 
-function request(path, token) {
+function request(path: string, token?: string) {
   return new NextRequest(`http://localhost:3000${path}`, {
     headers: token ? { cookie: `access_token=${token}` } : {},
   });
@@ -19,14 +19,14 @@ const user = { id: 'user-1', username: 'maria', name: 'Maria', sessionId: 'sessi
 
 // Sem JWT de acesso válido a tela passa por /refresh: só ali o navegador envia o refresh token
 // (cookie com Path=/api/v1/sessions). Se a renovação falhar, /refresh manda para /login.
-function expectRedirectToRefresh(response, next = '/') {
+function expectRedirectToRefresh(response: Response, next = '/') {
   expect(response.status).toBe(307);
-  const location = new URL(response.headers.get('location'));
+  const location = new URL(response.headers.get('location') ?? '');
   expect(location.pathname).toBe('/refresh');
   expect(location.searchParams.get('next')).toBe(next);
 }
 
-function expectPassThrough(response) {
+function expectPassThrough(response: Response) {
   expect(response.headers.get('x-middleware-next')).toBe('1');
   expect(response.headers.get('location')).toBeNull();
 }

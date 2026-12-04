@@ -3,7 +3,11 @@
 import { Spinner, Text } from '@primer/react';
 import styles from './LoadingState.module.css';
 
-export default function LoadingState({ label = 'Carregando…' }) {
+type Props = {
+  label?: string;
+};
+
+export default function LoadingState({ label = 'Carregando…' }: Props) {
   return (
     <div role="status" className={styles.container}>
       <Spinner size="medium" srText={null} />

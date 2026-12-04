@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { Heading, Stack } from '@primer/react';
 import Image from 'next/image';
 import styles from './layout.module.css';
 
-export default function AuthLayout({ children }) {
+export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <main className={styles.main}>
       <Stack direction="horizontal" align="center" gap="condensed" className={styles.brand}>

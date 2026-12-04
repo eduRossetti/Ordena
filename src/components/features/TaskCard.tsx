@@ -10,9 +10,14 @@ import {
   STATUS_VARIANTS,
   formatAssignees,
 } from '@/lib/tasks';
+import type { Task } from '@/types/api';
 import styles from './TaskCard.module.css';
 
-export default function TaskCard({ task }) {
+type Props = {
+  task: Task;
+};
+
+export default function TaskCard({ task }: Props) {
   const statusLabel = STATUS_LABELS[task.status] ?? task.status;
   const priorityLabel = PRIORITY_LABELS[task.priority] ?? task.priority;
   const assigneesSummary = formatAssignees(task.assignees);

@@ -5,7 +5,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function patchMember(groupId, userId, body, cookie) {
+function patchMember(groupId: string, userId: string, body: unknown, cookie?: string) {
   return PATCH(
     new Request(`http://localhost/api/v1/groups/${groupId}/members/${userId}`, {
       method: 'PATCH',

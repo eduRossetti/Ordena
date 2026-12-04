@@ -4,7 +4,11 @@ import { BellIcon } from '@primer/octicons-react';
 import { IconButton } from '@primer/react';
 import styles from './NotificationBell.module.css';
 
-export default function NotificationBell({ onClick }) {
+type Props = {
+  onClick?: () => void;
+};
+
+export default function NotificationBell({ onClick }: Props) {
   return (
     <IconButton
       type="button"

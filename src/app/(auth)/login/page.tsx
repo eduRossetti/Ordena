@@ -1,10 +1,11 @@
+import type { Metadata } from 'next';
 import { Heading, Text } from '@primer/react';
 import LoginForm from '@/components/features/LoginForm';
 import styles from '../layout.module.css';
 
-export const metadata = { title: 'Entrar · Ordena' };
+export const metadata: Metadata = { title: 'Entrar · Ordena' };
 
-export default async function LoginPage({ searchParams }) {
+export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   const { created } = await searchParams;
 
   return (

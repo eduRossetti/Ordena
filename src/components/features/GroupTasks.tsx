@@ -10,9 +10,15 @@ import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import { useTasks } from '@/hooks/useTasks';
 import { DEFAULT_STATUS_FILTER, filterMine, parseStatusFilter } from '@/lib/tasks';
+import type { TaskStatus } from '@/types/api';
 import styles from './GroupTasks.module.css';
 
-export default function GroupTasks({ groupId, userId }) {
+type Props = {
+  groupId: string;
+  userId: string;
+};
+
+export default function GroupTasks({ groupId, userId }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -25,7 +31,13 @@ export default function GroupTasks({ groupId, userId }) {
 
   const visibleTasks = mineOnly ? filterMine(tasks, userId) : tasks;
 
-  function updateFilters({ status: nextStatus, mine: nextMine }) {
+  function updateFilters({
+    status: nextStatus,
+    mine: nextMine,
+  }: {
+    status: TaskStatus;
+    mine: boolean;
+  }) {
     const params = new URLSearchParams();
     if (nextStatus && nextStatus !== DEFAULT_STATUS_FILTER) {
       params.set('status', nextStatus);
@@ -35,11 +47,11 @@ export default function GroupTasks({ groupId, userId }) {
     router.replace(query ? `/?${query}` : '/', { scroll: false });
   }
 
-  function handleStatusChange(nextStatus) {
+  function handleStatusChange(nextStatus: TaskStatus) {
     updateFilters({ status: nextStatus, mine: mineOnly });
   }
 
-  function handleMineChange(nextMine) {
+  function handleMineChange(nextMine: boolean) {
     updateFilters({ status: statusFilter, mine: nextMine });
   }
 

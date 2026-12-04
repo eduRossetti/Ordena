@@ -5,7 +5,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function postInvite(groupId, body, cookie) {
+function postInvite(groupId: string, body: unknown, cookie?: string) {
   return POST(
     new Request(`http://localhost/api/v1/groups/${groupId}/invites`, {
       method: 'POST',

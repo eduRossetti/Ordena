@@ -15,7 +15,7 @@ import styles from './page.module.css';
 
 export default function TaskDetailPage() {
   const router = useRouter();
-  const params = useParams();
+  const params = useParams<{ taskId?: string }>();
   const taskId = typeof params?.taskId === 'string' ? params.taskId : '';
   const { status, user, error, reload } = useUser();
   const groupId = user?.membership?.groupId;

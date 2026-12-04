@@ -5,7 +5,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function postTask(groupId, body, cookie) {
+function postTask(groupId: string, body: unknown, cookie?: string) {
   return POST(
     new Request(`http://localhost/api/v1/groups/${groupId}/tasks`, {
       method: 'POST',
@@ -77,7 +77,9 @@ describe('POST /api/v1/groups/[groupId]/tasks', () => {
       completedAt: expect.any(String),
     });
     expect(body.assignees).toHaveLength(2);
-    expect(body.assignees.map((a) => a.userId).sort()).toEqual([owner.id, member.id].sort());
+    expect(body.assignees.map((a: { userId: string }) => a.userId).sort()).toEqual(
+      [owner.id, member.id].sort(),
+    );
   });
 
   test('retorna 400 quando assigneeIds inclui alguém que não é membro do grupo', async () => {

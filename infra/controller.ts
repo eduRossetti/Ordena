@@ -9,8 +9,11 @@ import {
 } from 'infra/errors';
 import { verifyAccessToken, type AuthUser } from 'infra/token';
 
-export type ApiContext<P extends Record<string, string> = Record<string, never>> = {
-  params: Promise<P>;
+export type ApiContext<P extends Record<string, string> = Record<never, never>> = ([
+  keyof P,
+] extends [never]
+  ? { params?: Promise<P> }
+  : { params: Promise<P> }) & {
   user?: AuthUser;
 };
 

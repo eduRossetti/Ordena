@@ -5,7 +5,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function postUser(body) {
+function postUser(body: unknown) {
   return POST(
     new Request('http://localhost/api/v1/users', {
       method: 'POST',

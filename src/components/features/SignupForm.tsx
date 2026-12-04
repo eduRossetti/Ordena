@@ -3,38 +3,46 @@
 import { Button, Link, Stack, Text } from '@primer/react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import FormField from '@/components/ui/FormField';
 import PasswordField from '@/components/ui/PasswordField';
 import StatusBanner from '@/components/ui/StatusBanner';
 import { apiFetch } from '@/lib/api';
 import { SIGNUP_EMAIL_KEY } from '@/lib/session-storage-keys';
-import { validateSignup } from '@/lib/validation/user';
+import { validateSignup, type FieldErrors, type SignupField } from '@/lib/validation/user';
+import type { ApiErrorBody, User } from '@/types/api';
 import styles from './AuthForm.module.css';
 
-const FIELDS = ['name', 'username', 'email', 'password'];
-const emptyValues = { name: '', username: '', email: '', password: '' };
+const FIELDS: SignupField[] = ['name', 'username', 'email', 'password'];
+const emptyValues: Record<SignupField, string> = {
+  name: '',
+  username: '',
+  email: '',
+  password: '',
+};
 
 export default function SignupForm() {
   const router = useRouter();
   const [values, setValues] = useState(emptyValues);
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [apiError, setApiError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<SignupField>>({});
+  const [apiError, setApiError] = useState<ApiErrorBody | null>(null);
   const [pending, setPending] = useState(false);
-  const formRef = useRef(null);
-  const alertRef = useRef(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
 
-  function focusField(name) {
-    formRef.current?.elements.namedItem(name)?.focus();
+  function focusField(name: SignupField) {
+    const element = formRef.current?.elements.namedItem(name);
+    if (element instanceof HTMLElement) element.focus();
   }
 
-  function handleChange(event) {
-    const { name, value } = event.target;
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const name = event.target.name as SignupField;
+    const { value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
     setFieldErrors((current) => (current[name] ? { ...current, [name]: undefined } : current));
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
 
@@ -49,7 +57,7 @@ export default function SignupForm() {
     }
 
     setPending(true);
-    const result = await apiFetch('/users', { method: 'POST', body: data });
+    const result = await apiFetch<User>('/users', { method: 'POST', body: data });
 
     if (result.ok) {
       try {
@@ -67,7 +75,7 @@ export default function SignupForm() {
     requestAnimationFrame(() => alertRef.current?.focus());
   }
 
-  function fieldProps(name) {
+  function fieldProps(name: SignupField) {
     return {
       name,
       value: values[name],

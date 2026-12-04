@@ -7,7 +7,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function patchInvite(inviteId, body, cookie) {
+function patchInvite(inviteId: string, body: unknown, cookie?: string) {
   return PATCH(
     new Request(`http://localhost/api/v1/invites/${inviteId}`, {
       method: 'PATCH',
@@ -21,7 +21,7 @@ function patchInvite(inviteId, body, cookie) {
   );
 }
 
-function deleteMember(groupId, userId, cookie) {
+function deleteMember(groupId: string, userId: string, cookie: string) {
   return DELETE_MEMBER(
     new Request(`http://localhost/api/v1/groups/${groupId}/members/${userId}`, {
       method: 'DELETE',
@@ -129,7 +129,7 @@ describe('PATCH /api/v1/invites/[inviteId]', () => {
 
     // Convite continua PENDING
     const unchanged = await prisma.groupInvite.findUnique({ where: { id: invite.id } });
-    expect(unchanged.status).toBe('PENDING');
+    expect(unchanged?.status).toBe('PENDING');
   });
 
   test('retorna 200 ao recusar convite e não altera membership', async () => {

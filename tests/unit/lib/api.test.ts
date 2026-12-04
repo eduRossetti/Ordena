@@ -1,6 +1,6 @@
 import { apiFetch, refreshSession } from '@/lib/api';
 
-function json(body, status = 200) {
+function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json' },
@@ -11,20 +11,20 @@ const unauthorized = () =>
   json({ name: 'UnauthorizedError', message: 'Sessão inválida.', action: 'Entre.' }, 401);
 
 // Responde por rota: cada valor é uma lista de respostas, consumidas em ordem.
-function mockRoutes(routes) {
-  const calls = [];
-  global.fetch = jest.fn(async (url, init) => {
-    const key = `${init?.method ?? 'GET'} ${url}`;
+function mockRoutes(routes: Record<string, Response[]>) {
+  const calls: string[] = [];
+  globalThis.fetch = jest.fn(async (url: string | URL | Request, init?: RequestInit) => {
+    const key = `${init?.method ?? 'GET'} ${String(url)}`;
     calls.push(key);
     const queue = routes[key];
     if (!queue?.length) throw new Error(`Sem resposta mockada para ${key}`);
-    return queue.length > 1 ? queue.shift() : queue[0];
-  });
+    return queue.length > 1 ? queue.shift()! : queue[0];
+  }) as unknown as typeof fetch;
   return calls;
 }
 
 afterEach(() => {
-  delete global.fetch;
+  Reflect.deleteProperty(globalThis, 'fetch');
 });
 
 describe('apiFetch com renovação automática de sessão', () => {
@@ -54,7 +54,9 @@ describe('apiFetch com renovação automática de sessão', () => {
 
     expect(result.ok).toBe(false);
     expect(result.status).toBe(401);
-    expect(result.error.name).toBe('UnauthorizedError');
+    if (!result.ok) {
+      expect(result.error.name).toBe('UnauthorizedError');
+    }
     expect(calls).toEqual(['GET /api/v1/user', 'POST /api/v1/sessions/refresh']);
   });
 
@@ -72,12 +74,13 @@ describe('apiFetch com renovação automática de sessão', () => {
   });
 
   test('falha de rede na renovação conta como renovação que falhou', async () => {
-    const calls = [];
-    global.fetch = jest.fn(async (url, init) => {
-      calls.push(`${init?.method ?? 'GET'} ${url}`);
-      if (url.endsWith('/refresh')) throw new TypeError('Failed to fetch');
+    const calls: string[] = [];
+    globalThis.fetch = jest.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const target = String(url);
+      calls.push(`${init?.method ?? 'GET'} ${target}`);
+      if (target.endsWith('/refresh')) throw new TypeError('Failed to fetch');
       return unauthorized();
-    });
+    }) as unknown as typeof fetch;
 
     const result = await apiFetch('/user');
 

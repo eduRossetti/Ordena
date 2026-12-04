@@ -3,12 +3,20 @@
 import { SegmentedControl, Text, ToggleSwitch } from '@primer/react';
 import { useId } from 'react';
 import { STATUS_FILTER_OPTIONS } from '@/lib/tasks';
+import type { TaskStatus } from '@/types/api';
 import styles from './TaskFilters.module.css';
 
-export default function TaskFilters({ status, mine, onStatusChange, onMineChange }) {
+type Props = {
+  status: TaskStatus;
+  mine: boolean;
+  onStatusChange: (nextStatus: TaskStatus) => void;
+  onMineChange: (nextMine: boolean) => void;
+};
+
+export default function TaskFilters({ status, mine, onStatusChange, onMineChange }: Props) {
   const mineLabelId = useId();
 
-  function handleStatusIndexChange(index) {
+  function handleStatusIndexChange(index: number) {
     const selected = STATUS_FILTER_OPTIONS[index];
     if (selected) onStatusChange(selected.value);
   }

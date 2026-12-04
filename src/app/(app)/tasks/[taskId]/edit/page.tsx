@@ -14,13 +14,20 @@ import { useTask } from '@/hooks/useTask';
 import { useUser } from '@/hooks/useUser';
 import { canGoBackInApp } from '@/lib/navigation';
 import { canManageTask } from '@/lib/tasks';
+import type { CurrentUser } from '@/types/api';
 import layoutStyles from '../../../layout.module.css';
 import styles from './page.module.css';
 
-function EditTaskContent({ groupId, taskId, user }) {
+type EditTaskContentProps = {
+  groupId: string;
+  taskId: string;
+  user: CurrentUser;
+};
+
+function EditTaskContent({ groupId, taskId, user }: EditTaskContentProps) {
   const { status, task, error, reload } = useTask(groupId, taskId);
   const { reload: reloadUser } = useUser();
-  const [authorizedTaskId, setAuthorizedTaskId] = useState(null);
+  const [authorizedTaskId, setAuthorizedTaskId] = useState<string | null>(null);
   const isNotFound = status === 'error' && error?.statusCode === 404;
 
   // O 404 também vem de "Grupo não encontrado" (a pessoa saiu ou foi removida do grupo):
@@ -79,7 +86,7 @@ function EditTaskContent({ groupId, taskId, user }) {
 
 export default function EditTaskPage() {
   const router = useRouter();
-  const params = useParams();
+  const params = useParams<{ taskId?: string }>();
   const taskId = typeof params?.taskId === 'string' ? params.taskId : '';
   const { status, user, error, reload } = useUser();
   const groupId = user?.membership?.groupId;

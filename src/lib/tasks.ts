@@ -1,5 +1,5 @@
 import type { LabelProps } from '@primer/react';
-import type { CurrentUser, Task, TaskAssignee, TaskPriority, TaskStatus } from '@/types/api';
+import type { GroupRole, Task, TaskAssignee, TaskPriority, TaskStatus } from '@/types/api';
 
 /**
  * Rótulos, variantes de apresentação e helpers puros de tarefas.
@@ -70,11 +70,11 @@ export function formatAssignees(
  * - mesmo filtro (recarga): a própria lista;
  * - outro status: não cobre o novo filtro (evita estado vazio falso).
  */
-export function reuseLoadedTasks(
-  tasks: Task[],
+export function reuseLoadedTasks<T>(
+  tasks: T[],
   loadedStatus: TaskStatus | null,
   status: TaskStatus | null,
-): Task[] | null {
+): T[] | null {
   return loadedStatus === status ? tasks : null;
 }
 
@@ -121,8 +121,8 @@ export function formatDateTime(
  * A API continua sendo a fonte da verdade.
  */
 export function canManageTask(
-  task: Pick<Task, 'createdBy'> | null | undefined,
-  user: Pick<CurrentUser, 'id' | 'membership'> | null | undefined,
+  task: { createdBy?: { id: string } | null } | null | undefined,
+  user: { id?: string; membership?: { role?: GroupRole } | null } | null | undefined,
 ): boolean {
   const role = user?.membership?.role;
   if (!task || !role) return false;
@@ -143,7 +143,14 @@ export type TaskFormValues = {
  * `dueDate` é lida em UTC (`toISOString().slice(0, 10)`) porque o backend salva
  * como meia-noite UTC — ler no fuso local recuaria um dia em fusos negativos.
  */
-export function taskToFormValues(task: Partial<Task> | null | undefined): TaskFormValues {
+export function taskToFormValues(
+  task:
+    | (Omit<Partial<Task>, 'assignees'> & {
+        assignees?: readonly (Pick<TaskAssignee, 'userId'> & Partial<TaskAssignee>)[] | null;
+      })
+    | null
+    | undefined,
+): TaskFormValues {
   const dueDate = parseDate(task?.dueDate);
   return {
     title: task?.title ?? '',

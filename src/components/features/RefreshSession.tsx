@@ -10,7 +10,11 @@ import { refreshSession } from '@/lib/api';
  * Navegação completa (`location.replace`) para o proxy já ver os cookies novos.
  * `refreshSession` compartilha a promessa em andamento, então o Strict Mode não renova duas vezes.
  */
-export default function RefreshSession({ next }) {
+type Props = {
+  next: string;
+};
+
+export default function RefreshSession({ next }: Props) {
   useEffect(() => {
     let active = true;
     refreshSession().then((ok) => {

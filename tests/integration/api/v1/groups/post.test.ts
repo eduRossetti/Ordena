@@ -6,7 +6,7 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function postGroup(body, cookie) {
+function postGroup(body: unknown, cookie?: string) {
   return POST(
     new Request('http://localhost/api/v1/groups', {
       method: 'POST',

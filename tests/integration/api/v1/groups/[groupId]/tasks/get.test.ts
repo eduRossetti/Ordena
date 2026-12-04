@@ -5,7 +5,10 @@ beforeEach(async () => {
   await orchestrator.clearDatabase();
 });
 
-function getTasks(groupId, { cookie, query = '' } = {}) {
+function getTasks(
+  groupId: string,
+  { cookie, query = '' }: { cookie?: string; query?: string } = {},
+) {
   return GET(
     new Request(`http://localhost/api/v1/groups/${groupId}/tasks${query}`, {
       headers: cookie ? { cookie } : {},
@@ -33,7 +36,7 @@ describe('GET /api/v1/groups/[groupId]/tasks', () => {
     const allRes = await getTasks(group.id, { cookie });
     expect(allRes.status).toBe(200);
     const all = await allRes.json();
-    expect(all.map((t) => t.id).sort()).toEqual([todo.id, done.id].sort());
+    expect(all.map((t: { id: string }) => t.id).sort()).toEqual([todo.id, done.id].sort());
 
     const doneRes = await getTasks(group.id, { cookie, query: '?status=DONE' });
     expect(doneRes.status).toBe(200);
@@ -63,7 +66,7 @@ describe('GET /api/v1/groups/[groupId]/tasks', () => {
     const response = await getTasks(group.id, { cookie });
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.map((t) => t.id)).toEqual([newest.id, middle.id, oldest.id]);
+    expect(body.map((t: { id: string }) => t.id)).toEqual([newest.id, middle.id, oldest.id]);
   });
 
   test('desempata pela id quando createdAt é igual', async () => {
@@ -86,7 +89,7 @@ describe('GET /api/v1/groups/[groupId]/tasks', () => {
     const response = await getTasks(group.id, { cookie });
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.map((t) => t.id)).toEqual([higherId.id, lowerId.id]);
+    expect(body.map((t: { id: string }) => t.id)).toEqual([higherId.id, lowerId.id]);
   });
 
   test('devolve os responsáveis de cada tarefa sem expor campos sensíveis', async () => {

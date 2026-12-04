@@ -1,13 +1,14 @@
+import type { Metadata, Viewport } from 'next';
 import { BaseStyles, ThemeProvider } from '@primer/react';
 import './globals.css';
 
-export const metadata = {
+export const metadata: Metadata = {
   title: 'Ordena',
   description: 'Tarefas compartilhadas em grupo',
   appleWebApp: { capable: true, title: 'Ordena', statusBarStyle: 'default' },
 };
 
-export const viewport = {
+export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -15,7 +16,7 @@ export const viewport = {
   colorScheme: 'dark',
 };
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="pt-BR"

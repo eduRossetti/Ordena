@@ -22,9 +22,9 @@ const integration = createJestConfig({
   ...shared,
   displayName: 'integration',
   testMatch: ['<rootDir>/tests/integration/**/*.test.{js,ts}'],
-  globalSetup: '<rootDir>/tests/integration/global-setup.js',
-  setupFiles: ['<rootDir>/tests/integration/setup-env.js'],
-  setupFilesAfterEnv: ['<rootDir>/tests/integration/disconnect-prisma.js'],
+  globalSetup: '<rootDir>/tests/integration/global-setup.ts',
+  setupFiles: ['<rootDir>/tests/integration/setup-env.ts'],
+  setupFilesAfterEnv: ['<rootDir>/tests/integration/disconnect-prisma.ts'],
 });
 
 const config = async (): Promise<Config> => ({
