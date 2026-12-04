@@ -2,13 +2,13 @@
 
 ## Visão geral
 
-PWA mobile-first em Next.js com interface construída sobre o GitHub Primer (`@primer/react`, tema escuro fixo) e CSS Modules com tokens do `@primer/primitives`. O navegador instala o app na tela inicial (`src/app/manifest.js`, `display: standalone`). O front consome **somente** a API REST interna.
+PWA mobile-first em Next.js com interface construída sobre o GitHub Primer (`@primer/react`, tema escuro fixo) e CSS Modules com tokens do `@primer/primitives`. O navegador instala o app na tela inicial (`src/app/manifest.ts`, `display: standalone`). O front consome **somente** a API REST interna.
 
 ```
-Navegador (React)  ──fetch──▶  /api/v1/**/route.js  (controller: next-connect, lê entrada, responde)
+Navegador (React)  ──fetch──▶  /api/v1/**/route.ts  (controller: next-connect, lê entrada, responde)
                                    │
                                    ▼
-                             src/models/<recurso>.js  (regras, permissões, validação Zod, Prisma)
+                             src/models/<recurso>.ts  (regras, permissões, validação Zod, Prisma)
                                    │
                                    ▼
                                PostgreSQL
@@ -16,9 +16,13 @@ Navegador (React)  ──fetch──▶  /api/v1/**/route.js  (controller: next-
 
 Fat model, thin controller, inspirado no clone-tabnews: o controller só traduz HTTP; toda regra mora no model.
 
-No navegador, as telas chamam a API por `apiFetch` (`src/lib/api.js`), que nunca lança e devolve `{ ok, status, data | error }`. Formulários validam antes de enviar com as regras dos models espelhadas em `src/lib/validation/`; a API continua sendo a palavra final.
+No navegador, as telas chamam a API por `apiFetch<T>` (`src/lib/api.ts`), que nunca lança e devolve `{ ok, status, data | error }`. Formulários validam antes de enviar com as regras dos models espelhadas em `src/lib/validation/`; a API continua sendo a palavra final.
 
-Transversal em `infra/`: `controller.js` (`errorHandlers` do next-connect: erro padrão e 405), `errors.js` (erros públicos), `database.js` (Prisma singleton com adapter `pg`), `prisma/` (schema + migrations), `compose.yaml` + `database/init.sql` (Postgres de dev com `ordena_dev` e `ordena_test`).
+Transversal em `infra/`: `controller.ts` (`errorHandlers` do next-connect: erro padrão e 405, `ApiContext`, `requireUser`), `errors.ts` (erros públicos), `token.ts` (JWT e refresh token, `AuthUser`), `database.ts` (Prisma singleton com adapter `pg`), `prisma/` (schema + migrations), `compose.yaml` + `database/init.sql` (Postgres de dev com `ordena_dev` e `ordena_test`).
+
+### Tipos compartilhados (`src/types/api.ts`)
+
+O contrato de tipos da API mora em `src/types/api.ts` (só tipos, zero código em runtime). Os models formatam e retornam os tipos `*Resource` (com `Date`); o helper `Jsonify<T>` transforma `Date` em `string` ISO para gerar os tipos consumidos pelo front (`Task = Jsonify<TaskResource>`, etc.). Os enums literais são verificados em compile-time nos models contra `$Enums` do Prisma; o ESLint garante que o front nunca importe `@/models/*` nem o client do Prisma (nem `import type`).
 
 ## Contrato da API
 
@@ -69,8 +73,8 @@ Telas de grupos, convites e tarefas, logout na interface, autorização por rota
 ## Decisões
 
 - **Auth com JWT (`jose`)**: payload só de identidade; papéis ficam no banco porque são por grupo e mudam. Access curto + refresh em tabela permite logout e revogação reais. Cookies httpOnly (mesma origem do PWA).
-- Next.js App Router; cada `route.js` é o controller, com **next-connect** para organizar handlers e middlewares.
+- Next.js App Router; cada `route.ts` é o controller, com **next-connect** para organizar handlers e middlewares.
 - Fat model, sem camada de service; respostas sem envelope e erros com `action` (padrões do clone-tabnews).
-- JavaScript puro (sem TypeScript).
+- TypeScript com `strict: true` e `allowJs: false` em todo o projeto (incluindo testes, configs e scripts).
 - Front lê e escreve tudo pela API (uma única porta de entrada, mais fácil de testar e de evoluir para cliente nativo).
 - Prisma 7 com driver adapter `pg`; client gerado em `infra/prisma/generated` (não versionado).
