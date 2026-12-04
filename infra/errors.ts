@@ -1,17 +1,35 @@
+import type { ApiErrorBody } from '@/types/api';
+
+export type PublicErrorOptions = {
+  name: string;
+  message: string;
+  action: string;
+  statusCode: number;
+  cause?: unknown;
+};
+
+export type ErrorOverrideOptions = Partial<
+  Pick<PublicErrorOptions, 'message' | 'action' | 'cause'>
+>;
+export type InternalServerErrorOptions = Partial<Pick<PublicErrorOptions, 'statusCode' | 'cause'>>;
+
 /**
- * Erros públicos da API. Models lançam estes erros; `infra/controller.js`
+ * Erros públicos da API. Models lançam estes erros; `infra/controller.ts`
  * os converte em resposta HTTP com `toJSON()`:
  *   { name, message, action, statusCode }
  */
 class PublicError extends Error {
-  constructor({ name, message, action, statusCode, cause }) {
+  action: string;
+  statusCode: number;
+
+  constructor({ name, message, action, statusCode, cause }: PublicErrorOptions) {
     super(message, { cause });
     this.name = name;
     this.action = action;
     this.statusCode = statusCode;
   }
 
-  toJSON() {
+  toJSON(): ApiErrorBody {
     return {
       name: this.name,
       message: this.message,
@@ -22,7 +40,7 @@ class PublicError extends Error {
 }
 
 export class InternalServerError extends PublicError {
-  constructor({ cause, statusCode } = {}) {
+  constructor({ cause, statusCode }: InternalServerErrorOptions = {}) {
     super({
       name: 'InternalServerError',
       message: 'Um erro interno não esperado aconteceu.',
@@ -34,7 +52,7 @@ export class InternalServerError extends PublicError {
 }
 
 export class ValidationError extends PublicError {
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorOverrideOptions = {}) {
     super({
       name: 'ValidationError',
       message: message || 'Um erro de validação ocorreu.',
@@ -46,7 +64,7 @@ export class ValidationError extends PublicError {
 }
 
 export class UnauthorizedError extends PublicError {
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorOverrideOptions = {}) {
     super({
       name: 'UnauthorizedError',
       message: message || 'Usuário não autenticado.',
@@ -58,7 +76,7 @@ export class UnauthorizedError extends PublicError {
 }
 
 export class ForbiddenError extends PublicError {
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorOverrideOptions = {}) {
     super({
       name: 'ForbiddenError',
       message: message || 'Acesso negado.',
@@ -70,7 +88,7 @@ export class ForbiddenError extends PublicError {
 }
 
 export class NotFoundError extends PublicError {
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorOverrideOptions = {}) {
     super({
       name: 'NotFoundError',
       message: message || 'Não foi possível encontrar este recurso no sistema.',
@@ -93,7 +111,7 @@ export class MethodNotAllowedError extends PublicError {
 }
 
 export class ConflictError extends PublicError {
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorOverrideOptions = {}) {
     super({
       name: 'ConflictError',
       message: message || 'Conflito com o estado atual do recurso.',

@@ -7,17 +7,29 @@ import {
   UnauthorizedError,
   ValidationError,
 } from 'infra/errors';
-import { verifyAccessToken } from 'infra/token';
+import { verifyAccessToken, type AuthUser } from 'infra/token';
+
+export type ApiContext<P extends Record<string, string> = Record<string, never>> = {
+  params: Promise<P>;
+  user?: AuthUser;
+};
+
+export type SessionTokens = {
+  accessToken: string;
+  refreshToken: string;
+  accessExpiresAt: Date;
+  refreshExpiresAt: Date;
+};
 
 // Mensagens padrão do Zod em português (fallback; nos schemas prefira mensagens explícitas).
 z.config(z.locales.pt());
 
-function onNoMatchHandler() {
+function onNoMatchHandler(): Response {
   const publicErrorObject = new MethodNotAllowedError();
   return Response.json(publicErrorObject, { status: publicErrorObject.statusCode });
 }
 
-function onErrorHandler(error) {
+function onErrorHandler(error: unknown): Response {
   if (error instanceof ZodError) {
     error = new ValidationError({ message: error.issues[0]?.message, cause: error });
   }
@@ -35,7 +47,7 @@ function onErrorHandler(error) {
 }
 
 // Lê o corpo JSON; corpo ausente ou malformado vira ValidationError (400), não 500.
-async function readJson(request) {
+async function readJson(request: Request): Promise<unknown> {
   try {
     return await request.json();
   } catch (error) {
@@ -52,10 +64,10 @@ const REFRESH_COOKIE = 'refresh_token';
 // O refresh só viaja para login, refresh e logout.
 const REFRESH_COOKIE_PATH = '/api/v1/sessions';
 
-function cookieOptions(path) {
+function cookieOptions(path: string) {
   return {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: 'lax' as const,
     secure: process.env.NODE_ENV === 'production',
     path,
   };
@@ -63,7 +75,7 @@ function cookieOptions(path) {
 
 // Lê o header `Cookie` direto: `new NextRequest(request)` quebra quando o request do Next
 // já é um NextRequest (erro de membro privado em runtime), e o Jest não reproduz isso.
-function readCookie(request, name) {
+function readCookie(request: Request, name: string): string | undefined {
   const header = request.headers.get('cookie');
   if (!header) return undefined;
   for (const part of header.split(';')) {
@@ -83,14 +95,23 @@ function readCookie(request, name) {
  * Middleware next-connect: exige JWT de acesso válido e põe a identidade em `ctx.user`
  * ({ id, username, name, sessionId }). Só autentica; quem decide permissão é o model.
  */
-async function authenticate(request, ctx, next) {
+async function authenticate<P extends Record<string, string>>(
+  request: Request,
+  ctx: ApiContext<P>,
+  next: () => unknown,
+): Promise<unknown> {
   const token = readCookie(request, ACCESS_COOKIE);
   if (!token) throw new UnauthorizedError();
   ctx.user = await verifyAccessToken(token);
   return next();
 }
 
-function clearSessionCookies(response) {
+function requireUser(ctx: { user?: AuthUser }): AuthUser {
+  if (!ctx.user) throw new UnauthorizedError();
+  return ctx.user;
+}
+
+function clearSessionCookies(response: NextResponse): NextResponse {
   response.cookies.set(ACCESS_COOKIE, '', { ...cookieOptions('/'), maxAge: 0 });
   response.cookies.set(REFRESH_COOKIE, '', { ...cookieOptions(REFRESH_COOKIE_PATH), maxAge: 0 });
   return response;
@@ -98,28 +119,28 @@ function clearSessionCookies(response) {
 
 /** Resposta JSON com os cookies de sessão. O token nunca vai no corpo. */
 function sessionResponse(
-  body,
-  status,
-  { accessToken, refreshToken, accessExpiresAt, refreshExpiresAt },
-) {
+  body: unknown,
+  status: number,
+  { accessToken, refreshToken, accessExpiresAt, refreshExpiresAt }: SessionTokens,
+): NextResponse {
   const response = NextResponse.json(body, { status });
   response.cookies.set(ACCESS_COOKIE, accessToken, {
     ...cookieOptions('/'),
     expires: accessExpiresAt,
-    maxAge: Math.round((accessExpiresAt - Date.now()) / 1000),
+    maxAge: Math.round((accessExpiresAt.getTime() - Date.now()) / 1000),
   });
   response.cookies.set(REFRESH_COOKIE, refreshToken, {
     ...cookieOptions(REFRESH_COOKIE_PATH),
     expires: refreshExpiresAt,
-    maxAge: Math.round((refreshExpiresAt - Date.now()) / 1000),
+    maxAge: Math.round((refreshExpiresAt.getTime() - Date.now()) / 1000),
   });
   return response;
 }
 
 /**
- * Peças compartilhadas pelos controllers (`src/app/api/v1/**\/route.js`):
+ * Peças compartilhadas pelos controllers (`src/app/api/v1/**\/route.ts`):
  *
- *   const router = createEdgeRouter();
+ *   const router = createEdgeRouter<Request, ApiContext>();
  *   router.get(getHandler);
  *   const handler = router.handler(controller.errorHandlers);
  */
@@ -129,6 +150,7 @@ const controller = {
     onError: onErrorHandler,
   },
   authenticate,
+  requireUser,
   readJson,
   readCookie,
   sessionResponse,

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { prisma } from 'infra/database';
+import type { $Enums, Prisma } from 'infra/prisma/generated/client';
+import type { AuthUser } from 'infra/token';
 import { ConflictError, NotFoundError } from 'infra/errors';
 import {
   assertRole,
@@ -8,12 +10,31 @@ import {
   leaveGroupTx,
   lockGroupsTx,
 } from '@/models/group';
+import type { AcceptedInviteResource, InviteResource, InviteStatus } from '@/types/api';
+
+type _ExpectTrue<T extends true> = T;
+type _InviteStatusMatchesPrisma = _ExpectTrue<
+  [$Enums.InviteStatus] extends [InviteStatus]
+    ? [InviteStatus] extends [$Enums.InviteStatus]
+      ? true
+      : false
+    : false
+>;
+
+function hasUniqueConstraintCode(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 'P2002'
+  );
+}
 
 const userSummarySelect = {
   id: true,
   username: true,
   name: true,
-};
+} as const satisfies Prisma.UserSelect;
 
 const inviteSelect = {
   id: true,
@@ -24,9 +45,11 @@ const inviteSelect = {
   group: { select: { name: true } },
   invitedUser: { select: userSummarySelect },
   invitedBy: { select: userSummarySelect },
-};
+} as const satisfies Prisma.GroupInviteSelect;
 
-function formatInvite(invite) {
+type InvitePayload = Prisma.GroupInviteGetPayload<{ select: typeof inviteSelect }>;
+
+function formatInvite(invite: InvitePayload): InviteResource {
   return {
     id: invite.id,
     groupId: invite.groupId,
@@ -53,7 +76,7 @@ const respondSchema = z.object({
   }),
 });
 
-async function findPendingByGroupId(user, groupId) {
+async function findPendingByGroupId(user: AuthUser, groupId: string): Promise<InviteResource[]> {
   const membership = await findMembership(user, groupId);
   assertRole(membership, ['OWNER', 'ADMIN']);
 
@@ -66,7 +89,7 @@ async function findPendingByGroupId(user, groupId) {
   return invites.map(formatInvite);
 }
 
-async function create(user, groupId, input) {
+async function create(user: AuthUser, groupId: string, input: unknown): Promise<InviteResource> {
   const membership = await findMembership(user, groupId);
   assertRole(membership, ['OWNER', 'ADMIN']);
 
@@ -112,7 +135,7 @@ async function create(user, groupId, input) {
     });
     return formatInvite(created);
   } catch (error) {
-    if (error?.code === 'P2002') {
+    if (hasUniqueConstraintCode(error)) {
       throw new ConflictError({
         message: 'Já existe um convite pendente para esta pessoa.',
         action: 'Aguarde a resposta ou cancele o convite anterior.',
@@ -123,7 +146,7 @@ async function create(user, groupId, input) {
   }
 }
 
-async function cancel(user, groupId, inviteId) {
+async function cancel(user: AuthUser, groupId: string, inviteId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const membership = await findMembership(user, groupId, tx);
     assertRole(membership, ['OWNER', 'ADMIN']);
@@ -155,7 +178,7 @@ async function cancel(user, groupId, inviteId) {
   });
 }
 
-async function findPendingForUser(user) {
+async function findPendingForUser(user: AuthUser): Promise<InviteResource[]> {
   const invites = await prisma.groupInvite.findMany({
     where: { invitedUserId: user.id, status: 'PENDING' },
     select: inviteSelect,
@@ -165,7 +188,11 @@ async function findPendingForUser(user) {
   return invites.map(formatInvite);
 }
 
-async function respond(user, inviteId, input) {
+async function respond(
+  user: AuthUser,
+  inviteId: string,
+  input: unknown,
+): Promise<InviteResource | AcceptedInviteResource> {
   return prisma.$transaction(async (tx) => {
     if (!isValidUuid(inviteId)) {
       throw new NotFoundError({ message: 'Convite não encontrado.' });
@@ -188,7 +215,10 @@ async function respond(user, inviteId, input) {
       where: { userId: user.id },
       select: { groupId: true },
     });
-    await lockGroupsTx(tx, [target.groupId, previousMembership?.groupId].filter(Boolean));
+    await lockGroupsTx(
+      tx,
+      [target.groupId, previousMembership?.groupId].filter((id): id is string => Boolean(id)),
+    );
 
     // Relê depois do lock: o convite pode ter sido cancelado ou apagado junto com o grupo.
     const found = await tx.groupInvite.findUnique({
@@ -241,7 +271,7 @@ async function respond(user, inviteId, input) {
         });
       } catch (error) {
         // Outro aceite do mesmo usuário terminou antes (UNIQUE em group_members.user_id).
-        if (error?.code === 'P2002') {
+        if (hasUniqueConstraintCode(error)) {
           throw new ConflictError({
             message: 'Você acabou de entrar em outro grupo.',
             action: 'Atualize a página e confira seus convites.',

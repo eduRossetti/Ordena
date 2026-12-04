@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { prisma } from 'infra/database';
+import type { Prisma } from 'infra/prisma/generated/client';
 import { ConflictError, NotFoundError, UnauthorizedError } from 'infra/errors';
 import password from '@/models/password';
+import type { CurrentUserResource, UserResource } from '@/types/api';
 
 const publicSelect = {
   id: true,
@@ -10,7 +12,7 @@ const publicSelect = {
   email: true,
   createdAt: true,
   updatedAt: true,
-};
+} as const satisfies Prisma.UserSelect;
 
 // Espelhado em src/lib/validation/user.js (validação do formulário). Mude os dois juntos.
 const createSchema = z.object({
@@ -37,7 +39,16 @@ const createSchema = z.object({
     .max(72, 'A senha deve ter de 8 a 72 caracteres.'),
 });
 
-async function create(input) {
+function hasUniqueConstraintCode(error: unknown): error is { code: 'P2002'; meta?: unknown } {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 'P2002'
+  );
+}
+
+async function create(input: unknown): Promise<UserResource> {
   const data = createSchema.parse(input);
 
   try {
@@ -51,7 +62,7 @@ async function create(input) {
       select: publicSelect,
     });
   } catch (error) {
-    if (error?.code === 'P2002') {
+    if (hasUniqueConstraintCode(error)) {
       const target = JSON.stringify(error.meta ?? {});
       if (target.includes('username')) {
         throw new ConflictError({
@@ -70,14 +81,14 @@ async function create(input) {
   }
 }
 
-async function findOneById(id) {
+async function findOneById(id: string): Promise<UserResource> {
   const found = await prisma.user.findUnique({ where: { id }, select: publicSelect });
   if (!found) throw new NotFoundError({ message: 'Usuário não encontrado.' });
   return found;
 }
 
 // Usuário dono de um token válido. Se a conta sumiu, a sessão não vale mais (401, não 404).
-async function findAuthenticated(id) {
+async function findAuthenticated(id: string): Promise<CurrentUserResource> {
   const found = await prisma.user.findUnique({
     where: { id },
     select: {
@@ -107,7 +118,7 @@ async function findAuthenticated(id) {
 }
 
 // Uso interno (login): inclui passwordHash. Nunca devolva isto numa resposta.
-function findOneByEmailWithHash(email) {
+function findOneByEmailWithHash(email: string) {
   return prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
 }
 

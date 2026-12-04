@@ -8,8 +8,15 @@ export const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 const ISSUER = 'ordena';
 const AUDIENCE = 'ordena';
 
+export type AuthUser = {
+  id: string;
+  username: string;
+  name: string;
+  sessionId: string;
+};
+
 // Lido sob demanda (não na carga do módulo) para não quebrar o `next build` sem .env.
-function getSecretKey() {
+function getSecretKey(): Uint8Array {
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 32) {
     throw new Error('JWT_SECRET ausente ou com menos de 32 caracteres.');
@@ -18,7 +25,12 @@ function getSecretKey() {
 }
 
 /** JWT de acesso: só identidade. Papéis de grupo são checados no banco pelos models. */
-export async function signAccessToken({ id, username, name, sessionId }) {
+export async function signAccessToken({
+  id,
+  username,
+  name,
+  sessionId,
+}: AuthUser): Promise<string> {
   return new SignJWT({ username, name, sid: sessionId })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(id)
@@ -29,13 +41,21 @@ export async function signAccessToken({ id, username, name, sessionId }) {
     .sign(getSecretKey());
 }
 
-export async function verifyAccessToken(token) {
+export async function verifyAccessToken(token: string): Promise<AuthUser> {
   try {
     const { payload } = await jwtVerify(token, getSecretKey(), {
       algorithms: ['HS256'],
       issuer: ISSUER,
       audience: AUDIENCE,
     });
+    if (
+      typeof payload.sub !== 'string' ||
+      typeof payload.username !== 'string' ||
+      typeof payload.name !== 'string' ||
+      typeof payload.sid !== 'string'
+    ) {
+      throw new Error('Payload de token incompleto.');
+    }
     return {
       id: payload.sub,
       username: payload.username,
@@ -51,10 +71,10 @@ export async function verifyAccessToken(token) {
   }
 }
 
-export function generateRefreshToken() {
+export function generateRefreshToken(): string {
   return randomBytes(32).toString('base64url');
 }
 
-export function hashToken(token) {
+export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }

@@ -1,11 +1,40 @@
 import { z } from 'zod';
 import { prisma } from 'infra/database';
+import type { $Enums, Prisma } from 'infra/prisma/generated/client';
+import type { AuthUser } from 'infra/token';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from 'infra/errors';
+import type { GroupMemberResource, GroupResource, GroupRole } from '@/types/api';
+
+type _ExpectTrue<T extends true> = T;
+type _GroupRoleMatchesPrisma = _ExpectTrue<
+  [$Enums.GroupRole] extends [GroupRole]
+    ? [GroupRole] extends [$Enums.GroupRole]
+      ? true
+      : false
+    : false
+>;
+
+export type DbClient = Prisma.TransactionClient | typeof prisma;
+
+export type GroupMembershipRecord = {
+  groupId: string;
+  userId: string;
+  role: GroupRole;
+};
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function isValidUuid(value) {
+export function isValidUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID_REGEX.test(value);
+}
+
+function hasUniqueConstraintCode(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 'P2002'
+  );
 }
 
 const groupSelect = {
@@ -14,7 +43,7 @@ const groupSelect = {
   description: true,
   createdAt: true,
   updatedAt: true,
-};
+} as const satisfies Prisma.GroupSelect;
 
 const memberSelect = {
   groupId: true,
@@ -28,9 +57,11 @@ const memberSelect = {
       name: true,
     },
   },
-};
+} as const satisfies Prisma.GroupMemberSelect;
 
-function formatMember(member) {
+type MemberPayload = Prisma.GroupMemberGetPayload<{ select: typeof memberSelect }>;
+
+function formatMember(member: MemberPayload): GroupMemberResource {
   return {
     userId: member.user.id,
     username: member.user.username,
@@ -83,7 +114,11 @@ const transferOwnershipSchema = z.object({
 /**
  * Busca o vínculo do usuário com o grupo ou lança 404 (não revela se o grupo existe).
  */
-export async function findMembership(user, groupId, tx = prisma) {
+export async function findMembership(
+  user: AuthUser,
+  groupId: string,
+  tx: DbClient = prisma,
+): Promise<GroupMembershipRecord> {
   if (!isValidUuid(groupId)) {
     throw new NotFoundError({
       message: 'Grupo não encontrado.',
@@ -118,7 +153,10 @@ export async function findMembership(user, groupId, tx = prisma) {
 /**
  * Garante que o papel do membro está entre os permitidos; caso contrário lança 403.
  */
-export function assertRole(membership, allowedRoles) {
+export function assertRole(
+  membership: Pick<GroupMembershipRecord, 'role'>,
+  allowedRoles: readonly GroupRole[],
+): void {
   if (allowedRoles.includes(membership.role)) return;
 
   if (allowedRoles.length === 1 && allowedRoles[0] === 'OWNER') {
@@ -140,7 +178,7 @@ export function assertRole(membership, allowedRoles) {
  * `FOR UPDATE` conflita com o `FOR KEY SHARE` que o Postgres põe no grupo ao inserir um vínculo:
  * ninguém entra num grupo enquanto ele é contado/apagado, e quem espera vê o resultado final.
  */
-export async function lockGroupsTx(tx, groupIds) {
+export async function lockGroupsTx(tx: DbClient, groupIds: string[]): Promise<void> {
   const ids = [...new Set(groupIds)].sort();
   if (ids.length === 0) return;
   await tx.$queryRaw`SELECT id FROM groups WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
@@ -150,7 +188,7 @@ export async function lockGroupsTx(tx, groupIds) {
  * Remove o vínculo de um usuário saindo do próprio grupo (dentro de transação).
  * Reutilizado ao sair diretamente ou ao aceitar convite de outro grupo.
  */
-export async function leaveGroupTx(tx, membership) {
+export async function leaveGroupTx(tx: DbClient, membership: GroupMembershipRecord): Promise<void> {
   await lockGroupsTx(tx, [membership.groupId]);
 
   // Relê depois do lock: o papel pode ter mudado (transferência) ou o vínculo sumido.
@@ -204,7 +242,7 @@ export async function leaveGroupTx(tx, membership) {
   });
 }
 
-async function create(user, input) {
+async function create(user: AuthUser, input: unknown): Promise<GroupResource> {
   const data = createSchema.parse(input);
 
   try {
@@ -222,7 +260,7 @@ async function create(user, input) {
       select: groupSelect,
     });
   } catch (error) {
-    if (error?.code === 'P2002') {
+    if (hasUniqueConstraintCode(error)) {
       throw new ConflictError({
         message: 'Você já participa de um grupo.',
         action: 'Saia do grupo atual para criar outro.',
@@ -233,7 +271,7 @@ async function create(user, input) {
   }
 }
 
-async function findOneById(user, groupId) {
+async function findOneById(user: AuthUser, groupId: string): Promise<GroupResource> {
   await findMembership(user, groupId);
   const found = await prisma.group.findUnique({
     where: { id: groupId },
@@ -248,7 +286,7 @@ async function findOneById(user, groupId) {
   return found;
 }
 
-async function update(user, groupId, input) {
+async function update(user: AuthUser, groupId: string, input: unknown): Promise<GroupResource> {
   const membership = await findMembership(user, groupId);
   assertRole(membership, ['OWNER', 'ADMIN']);
 
@@ -264,7 +302,7 @@ async function update(user, groupId, input) {
   });
 }
 
-async function remove(user, groupId) {
+async function remove(user: AuthUser, groupId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const membership = await findMembership(user, groupId, tx);
     assertRole(membership, ['OWNER']);
@@ -272,7 +310,7 @@ async function remove(user, groupId) {
   });
 }
 
-async function findMembers(user, groupId) {
+async function findMembers(user: AuthUser, groupId: string): Promise<GroupMemberResource[]> {
   await findMembership(user, groupId);
   const members = await prisma.groupMember.findMany({
     where: { groupId },
@@ -282,12 +320,17 @@ async function findMembers(user, groupId) {
   return members.map(formatMember);
 }
 
-async function updateMemberRole(user, groupId, targetUserId, input) {
+async function updateMemberRole(
+  user: AuthUser,
+  groupId: string,
+  targetUserId: string,
+  input: unknown,
+): Promise<GroupMemberResource> {
   return prisma.$transaction(async (tx) => {
     const actor = await findMembership(user, groupId, tx);
     assertRole(actor, ['OWNER']);
 
-    if (input && typeof input === 'object' && input.role === 'OWNER') {
+    if (input && typeof input === 'object' && 'role' in input && input.role === 'OWNER') {
       throw new ValidationError({
         message: 'A posse só muda por transferência.',
         action: 'Use a transferência de posse.',
@@ -336,7 +379,7 @@ async function updateMemberRole(user, groupId, targetUserId, input) {
   });
 }
 
-async function removeMember(user, groupId, targetUserId) {
+async function removeMember(user: AuthUser, groupId: string, targetUserId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const actor = await findMembership(user, groupId, tx);
 
@@ -387,7 +430,11 @@ async function removeMember(user, groupId, targetUserId) {
   });
 }
 
-async function transferOwnership(user, groupId, input) {
+async function transferOwnership(
+  user: AuthUser,
+  groupId: string,
+  input: unknown,
+): Promise<GroupMemberResource> {
   return prisma.$transaction(async (tx) => {
     const actor = await findMembership(user, groupId, tx);
     assertRole(actor, ['OWNER']);

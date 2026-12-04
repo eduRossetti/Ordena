@@ -1,13 +1,32 @@
 import { z } from 'zod';
 import { prisma } from 'infra/database';
+import type { $Enums, Prisma } from 'infra/prisma/generated/client';
+import type { AuthUser } from 'infra/token';
 import { ForbiddenError, NotFoundError, ValidationError } from 'infra/errors';
-import { findMembership, isValidUuid } from '@/models/group';
+import { findMembership, isValidUuid, type DbClient } from '@/models/group';
+import type { TaskPriority, TaskResource, TaskStatus } from '@/types/api';
+
+type _ExpectTrue<T extends true> = T;
+type _TaskStatusMatchesPrisma = _ExpectTrue<
+  [Exclude<$Enums.TaskStatus, 'DOING'>] extends [TaskStatus]
+    ? [TaskStatus] extends [$Enums.TaskStatus]
+      ? true
+      : false
+    : false
+>;
+type _TaskPriorityMatchesPrisma = _ExpectTrue<
+  [$Enums.TaskPriority] extends [TaskPriority]
+    ? [TaskPriority] extends [$Enums.TaskPriority]
+      ? true
+      : false
+    : false
+>;
 
 const userSummarySelect = {
   id: true,
   username: true,
   name: true,
-};
+} as const satisfies Prisma.UserSelect;
 
 const taskSelect = {
   id: true,
@@ -28,15 +47,17 @@ const taskSelect = {
     },
     orderBy: { assignedAt: 'asc' },
   },
-};
+} as const satisfies Prisma.TaskSelect;
 
-function formatTask(task) {
+type TaskPayload = Prisma.TaskGetPayload<{ select: typeof taskSelect }>;
+
+function formatTask(task: TaskPayload): TaskResource {
   return {
     id: task.id,
     groupId: task.groupId,
     title: task.title,
     description: task.description,
-    status: task.status,
+    status: task.status as TaskStatus,
     priority: task.priority,
     dueDate: task.dueDate,
     createdBy: task.createdBy,
@@ -119,14 +140,18 @@ const updateSchema = z
     { message: 'Informe ao menos um campo para atualizar.' },
   );
 
-function taskNotFoundError() {
+function taskNotFoundError(): NotFoundError {
   return new NotFoundError({
     message: 'Tarefa não encontrada.',
     action: 'Ela pode ter sido apagada ou não ser do seu grupo. Volte para a lista de tarefas.',
   });
 }
 
-async function assertAssigneesAreMembers(tx, groupId, assigneeIds) {
+async function assertAssigneesAreMembers(
+  tx: DbClient,
+  groupId: string,
+  assigneeIds: string[],
+): Promise<void> {
   if (!assigneeIds || assigneeIds.length === 0) return;
 
   const memberCount = await tx.groupMember.count({
@@ -144,7 +169,11 @@ async function assertAssigneesAreMembers(tx, groupId, assigneeIds) {
   }
 }
 
-async function findAllByGroupId(user, groupId, { status } = {}) {
+async function findAllByGroupId(
+  user: AuthUser,
+  groupId: string,
+  { status }: { status?: string | null } = {},
+): Promise<TaskResource[]> {
   await findMembership(user, groupId);
 
   const parsedStatus = status ? statusSchema.parse(status) : undefined;
@@ -161,7 +190,7 @@ async function findAllByGroupId(user, groupId, { status } = {}) {
   return tasks.map(formatTask);
 }
 
-async function create(user, groupId, input) {
+async function create(user: AuthUser, groupId: string, input: unknown): Promise<TaskResource> {
   return prisma.$transaction(async (tx) => {
     await findMembership(user, groupId, tx);
 
@@ -195,7 +224,7 @@ async function create(user, groupId, input) {
   });
 }
 
-async function findOneById(user, groupId, taskId) {
+async function findOneById(user: AuthUser, groupId: string, taskId: string): Promise<TaskResource> {
   await findMembership(user, groupId);
 
   if (!isValidUuid(taskId)) {
@@ -214,7 +243,12 @@ async function findOneById(user, groupId, taskId) {
   return formatTask(found);
 }
 
-async function update(user, groupId, taskId, input) {
+async function update(
+  user: AuthUser,
+  groupId: string,
+  taskId: string,
+  input: unknown,
+): Promise<TaskResource> {
   return prisma.$transaction(async (tx) => {
     const membership = await findMembership(user, groupId, tx);
 
@@ -251,7 +285,7 @@ async function update(user, groupId, taskId, input) {
       await assertAssigneesAreMembers(tx, groupId, data.assigneeIds);
     }
 
-    let completedAtUpdate = {};
+    let completedAtUpdate: { completedAt?: Date | null } = {};
     if (data.status !== undefined) {
       if (data.status === 'DONE' && found.status !== 'DONE') {
         completedAtUpdate = { completedAt: new Date() };
@@ -286,7 +320,7 @@ async function update(user, groupId, taskId, input) {
   });
 }
 
-async function remove(user, groupId, taskId) {
+async function remove(user: AuthUser, groupId: string, taskId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const membership = await findMembership(user, groupId, tx);
 
