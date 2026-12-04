@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import { BaseStyles, ThemeProvider } from '@primer/react';
+import { BaseStyles } from '@primer/react';
+import { ThemeProvider } from '@primer/react/next';
 import './globals.css';
 
 export const metadata: Metadata = {

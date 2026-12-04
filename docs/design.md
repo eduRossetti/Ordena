@@ -57,7 +57,7 @@ Prefira componentes prontos do Primer (`Label`, `StateLabel`, `Banner`) para rep
 
 1. **Tema raiz (`src/app/layout.tsx` e `src/app/globals.css`):**
    - `<html>` define `data-color-mode="dark"`, `data-dark-theme="dark"` e `data-light-theme="light"`.
-   - `ThemeProvider colorMode="night"` e `BaseStyles` envolvem `{children}`.
+   - `ThemeProvider colorMode="night"` (importado de `@primer/react/next`; o de `@primer/react` está depreciado) e `BaseStyles` envolvem `{children}`.
    - `globals.css` importa `dark.css` e `primitives.css`, fixa `color-scheme: dark` e pinta `body` com `var(--bgColor-default)` e `var(--fgColor-default)`.
 2. **Componentes:** use `@primer/react` (`Stack`, `Heading`, `Text`, `Button`, `LinkButton`, `Link`, `FormControl`, `TextInput`, `Banner`…) e ícones de `@primer/octicons-react`. Wrappers do projeto ficam em `src/components/ui/` (`FormField`, `PasswordField`, `StatusBanner`).
 3. **CSS próprio:** apenas em `*.module.css`, usando exclusivamente tokens do Primer (`var(--bgColor-*)`, `var(--fgColor-*)`, `var(--borderColor-*)`, `var(--base-size-*)`, `var(--borderRadius-*)`), nunca hex nem utilitários de Tailwind.
