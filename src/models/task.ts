@@ -1,20 +1,19 @@
 import { z } from 'zod';
-import { prisma } from 'infra/database';
+import { prisma, type DbClient, type ExpectTrue } from 'infra/database';
 import type { $Enums, Prisma } from 'infra/prisma/generated/client';
 import type { AuthUser } from 'infra/token';
 import { ForbiddenError, NotFoundError, ValidationError } from 'infra/errors';
-import { findMembership, isValidUuid, type DbClient } from '@/models/group';
+import { findMembership, isValidUuid } from '@/models/group';
 import type { TaskPriority, TaskResource, TaskStatus } from '@/types/api';
 
-type _ExpectTrue<T extends true> = T;
-type _TaskStatusMatchesPrisma = _ExpectTrue<
+type _TaskStatusMatchesPrisma = ExpectTrue<
   [Exclude<$Enums.TaskStatus, 'DOING'>] extends [TaskStatus]
     ? [TaskStatus] extends [$Enums.TaskStatus]
       ? true
       : false
     : false
 >;
-type _TaskPriorityMatchesPrisma = _ExpectTrue<
+type _TaskPriorityMatchesPrisma = ExpectTrue<
   [$Enums.TaskPriority] extends [TaskPriority]
     ? [TaskPriority] extends [$Enums.TaskPriority]
       ? true
@@ -57,6 +56,9 @@ function formatTask(task: TaskPayload): TaskResource {
     groupId: task.groupId,
     title: task.title,
     description: task.description,
+    // O enum do banco ainda tem `DOING` (aposentado; os dados viraram `TODO` e a API o recusa).
+    // Quando ele sair do enum (etapa 2 da skill `alterar-banco`), remova este cast e o `Exclude`
+    // na checagem de tipos do topo do arquivo.
     status: task.status as TaskStatus,
     priority: task.priority,
     dueDate: task.dueDate,

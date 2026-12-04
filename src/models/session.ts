@@ -1,7 +1,5 @@
 import { z } from 'zod';
-import { prisma } from 'infra/database';
-import type { Prisma } from 'infra/prisma/generated/client';
-import type { SessionTokens } from 'infra/controller';
+import { prisma, type DbClient } from 'infra/database';
 import { UnauthorizedError } from 'infra/errors';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
@@ -9,12 +7,11 @@ import {
   generateRefreshToken,
   hashToken,
   signAccessToken,
+  type SessionTokens,
 } from 'infra/token';
 import password from '@/models/password';
 import user from '@/models/user';
 import type { UserResource } from '@/types/api';
-
-type DbClient = Prisma.TransactionClient | typeof prisma;
 
 type TokenAccount = {
   id: string;
@@ -26,7 +23,7 @@ export type SessionResult = SessionTokens & {
   user: UserResource;
 };
 
-// Espelhado em src/lib/validation/user.js (validação do formulário). Mude os dois juntos.
+// Espelhado em src/lib/validation/user.ts (validação do formulário). Mude os dois juntos.
 const loginSchema = z.object({
   email: z.email('Informe um e-mail válido.'),
   password: z

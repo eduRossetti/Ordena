@@ -15,6 +15,13 @@ export type AuthUser = {
   sessionId: string;
 };
 
+export type SessionTokens = {
+  accessToken: string;
+  refreshToken: string;
+  accessExpiresAt: Date;
+  refreshExpiresAt: Date;
+};
+
 // Lido sob demanda (não na carga do módulo) para não quebrar o `next build` sem .env.
 function getSecretKey(): Uint8Array {
   const secret = process.env.JWT_SECRET;

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { prisma } from 'infra/database';
+import { prisma, hasUniqueConstraintCode, type ExpectTrue } from 'infra/database';
 import type { $Enums, Prisma } from 'infra/prisma/generated/client';
 import type { AuthUser } from 'infra/token';
 import { ConflictError, NotFoundError } from 'infra/errors';
@@ -12,23 +12,13 @@ import {
 } from '@/models/group';
 import type { AcceptedInviteResource, InviteResource, InviteStatus } from '@/types/api';
 
-type _ExpectTrue<T extends true> = T;
-type _InviteStatusMatchesPrisma = _ExpectTrue<
+type _InviteStatusMatchesPrisma = ExpectTrue<
   [$Enums.InviteStatus] extends [InviteStatus]
     ? [InviteStatus] extends [$Enums.InviteStatus]
       ? true
       : false
     : false
 >;
-
-function hasUniqueConstraintCode(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === 'P2002'
-  );
-}
 
 const userSummarySelect = {
   id: true,

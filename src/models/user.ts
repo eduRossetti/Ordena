@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { prisma } from 'infra/database';
+import { prisma, hasUniqueConstraintCode } from 'infra/database';
 import type { Prisma } from 'infra/prisma/generated/client';
 import { ConflictError, NotFoundError, UnauthorizedError } from 'infra/errors';
 import password from '@/models/password';
@@ -14,7 +14,7 @@ const publicSelect = {
   updatedAt: true,
 } as const satisfies Prisma.UserSelect;
 
-// Espelhado em src/lib/validation/user.js (validação do formulário). Mude os dois juntos.
+// Espelhado em src/lib/validation/user.ts (validação do formulário). Mude os dois juntos.
 const createSchema = z.object({
   username: z
     .string({ error: 'Informe o username.' })
@@ -38,15 +38,6 @@ const createSchema = z.object({
     .min(8, 'A senha deve ter de 8 a 72 caracteres.')
     .max(72, 'A senha deve ter de 8 a 72 caracteres.'),
 });
-
-function hasUniqueConstraintCode(error: unknown): error is { code: 'P2002'; meta?: unknown } {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === 'P2002'
-  );
-}
 
 async function create(input: unknown): Promise<UserResource> {
   const data = createSchema.parse(input);

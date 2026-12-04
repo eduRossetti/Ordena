@@ -7,7 +7,7 @@ import {
   UnauthorizedError,
   ValidationError,
 } from 'infra/errors';
-import { verifyAccessToken, type AuthUser } from 'infra/token';
+import { verifyAccessToken, type AuthUser, type SessionTokens } from 'infra/token';
 
 export type ApiContext<P extends Record<string, string> = Record<never, never>> = ([
   keyof P,
@@ -15,13 +15,6 @@ export type ApiContext<P extends Record<string, string> = Record<never, never>> 
   ? { params?: Promise<P> }
   : { params: Promise<P> }) & {
   user?: AuthUser;
-};
-
-export type SessionTokens = {
-  accessToken: string;
-  refreshToken: string;
-  accessExpiresAt: Date;
-  refreshExpiresAt: Date;
 };
 
 // Mensagens padrão do Zod em português (fallback; nos schemas prefira mensagens explícitas).

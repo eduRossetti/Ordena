@@ -1,20 +1,17 @@
 import { z } from 'zod';
-import { prisma } from 'infra/database';
+import { prisma, hasUniqueConstraintCode, type DbClient, type ExpectTrue } from 'infra/database';
 import type { $Enums, Prisma } from 'infra/prisma/generated/client';
 import type { AuthUser } from 'infra/token';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from 'infra/errors';
 import type { GroupMemberResource, GroupResource, GroupRole } from '@/types/api';
 
-type _ExpectTrue<T extends true> = T;
-type _GroupRoleMatchesPrisma = _ExpectTrue<
+type _GroupRoleMatchesPrisma = ExpectTrue<
   [$Enums.GroupRole] extends [GroupRole]
     ? [GroupRole] extends [$Enums.GroupRole]
       ? true
       : false
     : false
 >;
-
-export type DbClient = Prisma.TransactionClient | typeof prisma;
 
 export type GroupMembershipRecord = {
   groupId: string;
@@ -26,15 +23,6 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 export function isValidUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID_REGEX.test(value);
-}
-
-function hasUniqueConstraintCode(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === 'P2002'
-  );
 }
 
 const groupSelect = {
