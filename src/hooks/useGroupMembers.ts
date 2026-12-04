@@ -3,15 +3,44 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
+import type { ApiErrorBody, GroupMember } from '@/types/api';
+
+export type UseGroupMembersResult =
+  | { status: 'loading'; members: GroupMember[]; error: null; reload: () => void }
+  | { status: 'ready'; members: GroupMember[]; error: null; reload: () => void }
+  | { status: 'error'; members: GroupMember[]; error: ApiErrorBody; reload: () => void };
+
+type MembersState =
+  | {
+      status: 'loading';
+      members: GroupMember[];
+      error: null;
+      groupId: string | null;
+      loadedKey: string | null;
+    }
+  | {
+      status: 'ready';
+      members: GroupMember[];
+      error: null;
+      groupId: string;
+      loadedKey: string;
+    }
+  | {
+      status: 'error';
+      members: GroupMember[];
+      error: ApiErrorBody;
+      groupId: string;
+      loadedKey: string;
+    };
 
 /**
  * Membros do grupo (`GET /groups/:groupId/members`).
  * Devolve `{ status: 'loading' | 'ready' | 'error', members, error, reload }`.
  */
-export function useGroupMembers(groupId) {
+export function useGroupMembers(groupId: string | null | undefined): UseGroupMembersResult {
   const router = useRouter();
   const [reloadCount, setReloadCount] = useState(0);
-  const [state, setState] = useState({
+  const [state, setState] = useState<MembersState>({
     status: 'loading',
     members: [],
     error: null,
@@ -30,7 +59,7 @@ export function useGroupMembers(groupId) {
 
     const controller = new AbortController();
 
-    apiFetch(`/groups/${groupId}/members`, { signal: controller.signal })
+    apiFetch<GroupMember[]>(`/groups/${groupId}/members`, { signal: controller.signal })
       .then((result) => {
         if (result.ok) {
           setState({
@@ -60,12 +89,12 @@ export function useGroupMembers(groupId) {
   }, [groupId, requestKey, router]);
 
   if (state.groupId === groupId && state.loadedKey === requestKey) {
-    return {
-      status: state.status,
-      members: state.members,
-      error: state.error,
-      reload,
-    };
+    if (state.status === 'ready') {
+      return { status: 'ready', members: state.members, error: null, reload };
+    }
+    if (state.status === 'error') {
+      return { status: 'error', members: state.members, error: state.error, reload };
+    }
   }
 
   return { status: 'loading', members: [], error: null, reload };

@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import { verifyAccessToken } from 'infra/token';
 
 // Cookie do JWT de acesso (mesmo nome de `controller.ACCESS_COOKIE`; `infra/controller`
@@ -15,7 +15,7 @@ const PUBLIC_PATHS = new Set(['/login', '/signup', '/refresh']);
  * vencido): vai para `/refresh?next=<tela>`, que tenta renovar a sessão com o refresh token e,
  * se não der, leva ao `/login`. Só autentica; permissão por rota/grupo fica nos models.
  */
-export async function proxy(request) {
+export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   if (PUBLIC_PATHS.has(pathname)) return NextResponse.next();
 

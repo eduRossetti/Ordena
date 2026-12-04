@@ -1,8 +1,8 @@
 import { createEdgeRouter } from 'next-connect';
-import controller from 'infra/controller';
+import controller, { type ApiContext } from 'infra/controller';
 import status from '@/models/status';
 
-const router = createEdgeRouter();
+const router = createEdgeRouter<Request, ApiContext>();
 router.get(getHandler);
 
 // Todos os métodos passam pelo router: os não registrados caem no onNoMatch (405).

@@ -1,15 +1,17 @@
 import { createEdgeRouter } from 'next-connect';
-import controller from 'infra/controller';
+import controller, { type ApiContext } from 'infra/controller';
 import invite from '@/models/invite';
 
-const router = createEdgeRouter();
+type RouteCtx = ApiContext<{ groupId: string; inviteId: string }>;
+
+const router = createEdgeRouter<Request, RouteCtx>();
 router.delete(controller.authenticate, deleteHandler);
 
 const handler = router.handler(controller.errorHandlers);
 export { handler as GET, handler as POST, handler as PUT, handler as PATCH, handler as DELETE };
 
-async function deleteHandler(request, ctx) {
+async function deleteHandler(_request: Request, ctx: RouteCtx) {
   const { groupId, inviteId } = await ctx.params;
-  await invite.cancel(ctx.user, groupId, inviteId);
+  await invite.cancel(controller.requireUser(ctx), groupId, inviteId);
   return new Response(null, { status: 204 });
 }

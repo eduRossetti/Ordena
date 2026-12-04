@@ -3,16 +3,48 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
+import type { ApiErrorBody, Task } from '@/types/api';
+
+export type UseTaskResult =
+  | {
+      status: 'loading';
+      task: null;
+      error: null;
+      reload: () => void;
+      setTask: (nextTask: Task) => void;
+    }
+  | {
+      status: 'ready';
+      task: Task;
+      error: null;
+      reload: () => void;
+      setTask: (nextTask: Task) => void;
+    }
+  | {
+      status: 'error';
+      task: null;
+      error: ApiErrorBody;
+      reload: () => void;
+      setTask: (nextTask: Task) => void;
+    };
+
+type TaskState =
+  | { status: 'loading'; task: null; error: null; loadedKey: string | null }
+  | { status: 'ready'; task: Task; error: null; loadedKey: string }
+  | { status: 'error'; task: null; error: ApiErrorBody; loadedKey: string };
 
 /**
  * Detalhe de uma tarefa (`GET /groups/:groupId/tasks/:taskId`).
  * Devolve `{ status: 'loading' | 'ready' | 'error', task, error, reload, setTask }`.
  * `setTask` atualiza a tarefa em memória (ex.: resposta do `PATCH`), sem refazer o `GET`.
  */
-export function useTask(groupId, taskId) {
+export function useTask(
+  groupId: string | null | undefined,
+  taskId: string | null | undefined,
+): UseTaskResult {
   const router = useRouter();
   const [reloadCount, setReloadCount] = useState(0);
-  const [state, setState] = useState({
+  const [state, setState] = useState<TaskState>({
     status: 'loading',
     task: null,
     error: null,
@@ -26,7 +58,7 @@ export function useTask(groupId, taskId) {
   }, []);
 
   const setTask = useCallback(
-    (nextTask) => {
+    (nextTask: Task) => {
       if (!requestKey) return;
       setState({
         status: 'ready',
@@ -43,7 +75,7 @@ export function useTask(groupId, taskId) {
 
     const controller = new AbortController();
 
-    apiFetch(`/groups/${groupId}/tasks/${encodeURIComponent(taskId)}`, {
+    apiFetch<Task>(`/groups/${groupId}/tasks/${encodeURIComponent(taskId)}`, {
       signal: controller.signal,
     })
       .then((result) => {
@@ -73,13 +105,12 @@ export function useTask(groupId, taskId) {
   }, [groupId, taskId, requestKey, router]);
 
   if (requestKey && state.loadedKey === requestKey) {
-    return {
-      status: state.status,
-      task: state.task,
-      error: state.error,
-      reload,
-      setTask,
-    };
+    if (state.status === 'ready') {
+      return { status: 'ready', task: state.task, error: null, reload, setTask };
+    }
+    if (state.status === 'error') {
+      return { status: 'error', task: null, error: state.error, reload, setTask };
+    }
   }
 
   return { status: 'loading', task: null, error: null, reload, setTask };

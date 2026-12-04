@@ -1,8 +1,10 @@
 import { createEdgeRouter } from 'next-connect';
-import controller from 'infra/controller';
+import controller, { type ApiContext } from 'infra/controller';
 import group from '@/models/group';
 
-const router = createEdgeRouter();
+type RouteCtx = ApiContext<{ groupId: string }>;
+
+const router = createEdgeRouter<Request, RouteCtx>();
 router.get(controller.authenticate, getHandler);
 router.patch(controller.authenticate, patchHandler);
 router.delete(controller.authenticate, deleteHandler);
@@ -10,19 +12,25 @@ router.delete(controller.authenticate, deleteHandler);
 const handler = router.handler(controller.errorHandlers);
 export { handler as GET, handler as POST, handler as PUT, handler as PATCH, handler as DELETE };
 
-async function getHandler(request, ctx) {
+async function getHandler(_request: Request, ctx: RouteCtx) {
   const { groupId } = await ctx.params;
-  return Response.json(await group.findOneById(ctx.user, groupId), { status: 200 });
+  return Response.json(await group.findOneById(controller.requireUser(ctx), groupId), {
+    status: 200,
+  });
 }
 
-async function patchHandler(request, ctx) {
+async function patchHandler(request: Request, ctx: RouteCtx) {
   const { groupId } = await ctx.params;
-  const updated = await group.update(ctx.user, groupId, await controller.readJson(request));
+  const updated = await group.update(
+    controller.requireUser(ctx),
+    groupId,
+    await controller.readJson(request),
+  );
   return Response.json(updated, { status: 200 });
 }
 
-async function deleteHandler(request, ctx) {
+async function deleteHandler(_request: Request, ctx: RouteCtx) {
   const { groupId } = await ctx.params;
-  await group.remove(ctx.user, groupId);
+  await group.remove(controller.requireUser(ctx), groupId);
   return new Response(null, { status: 204 });
 }
