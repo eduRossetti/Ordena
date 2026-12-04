@@ -5,7 +5,7 @@ description: Altera o schema do banco do Ordena (Prisma + PostgreSQL), cria a mi
 
 # Alterar o banco
 
-Schema: `infra/prisma/schema.prisma`. Migrations: `infra/prisma/migrations/` (versionadas). Config: `prisma.config.js`.
+Schema: `infra/prisma/schema.prisma`. Migrations: `infra/prisma/migrations/` (versionadas). Config: `prisma.config.ts`.
 
 ## Passos
 
@@ -16,10 +16,11 @@ Schema: `infra/prisma/schema.prisma`. Migrations: `infra/prisma/migrations/` (ve
    - Relações com `onDelete` explícito quando fizer sentido (ex.: `Cascade` em tabelas filhas).
    - Índices para os filtros reais (`@@index`). Unicidade no banco, não só no model. O que o Prisma não expressa (ex.: índice único parcial) vai em SQL manual na migration (`--create-only`, edite, depois aplique); confira com `npm run db:migrate` que não gera drift.
 3. `npm run db:migrate -- --name <verbo_objeto>` (ex.: `add_task_labels`). Confira o SQL gerado antes de commitar.
-4. Atualize os **models** afetados em `src/models/` e as rotas (`route.js`) e testes que dependem deles.
-5. Banco de teste: o `npm test` aplica as migrations sozinho (`tests/integration/global-setup.js`).
-6. Atualize `docs/arquitetura.md` (seção do schema) se o modelo de dados mudou.
-7. `npm test && npm run lint`.
+4. Se algum enum ou campo público mudou, atualize `src/types/api.ts` (o `typecheck` acusa divergências entre os enums do Prisma e `src/types/api.ts`).
+5. Atualize os **models** afetados em `src/models/` e as rotas (`route.ts`) e testes que dependem deles.
+6. Banco de teste: o `npm test` aplica as migrations sozinho (`tests/integration/global-setup.ts`).
+7. Atualize `docs/arquitetura.md` (seção do schema) se o modelo de dados mudou.
+8. `npm run test:coverage && npm run lint && npm run typecheck`.
 
 ## Regras
 

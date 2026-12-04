@@ -77,7 +77,7 @@ jobs:
       - run: npm ci
       # Não usa `npm test`: ele sobe o Postgres via Docker Compose, aqui é o service container.
       # Unit + integration numa execução só, com cobertura: falha se cair abaixo do piso
-      # definido em jest.config.mjs (coverageThreshold).
+      # definido em jest.config.ts (coverageThreshold).
       - run: npm run test:ci
 
   build:

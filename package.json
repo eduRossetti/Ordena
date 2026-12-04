@@ -64,7 +64,7 @@
     "typescript": "~6.0.3"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,mjs}": [
+    "*.{ts,tsx,js,mjs}": [
       "eslint --fix --no-warn-ignored",
       "prettier --write"
     ],

@@ -22,7 +22,7 @@ const eslintConfig = defineConfig([
   ]),
   {
     // Regra de camadas: só os models falam com o banco.
-    files: ['src/**/*.{js,jsx,ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/models/**'],
     rules: {
       'no-restricted-imports': [
@@ -36,10 +36,10 @@ const eslintConfig = defineConfig([
   {
     // Regra de camadas: views não importam models (nem tipos).
     files: [
-      'src/app/**/*.{js,jsx,ts,tsx}',
-      'src/components/**/*.{js,jsx,ts,tsx}',
-      'src/hooks/**/*.{js,jsx,ts,tsx}',
-      'src/lib/**/*.{js,jsx,ts,tsx}',
+      'src/app/**/*.{ts,tsx}',
+      'src/components/**/*.{ts,tsx}',
+      'src/hooks/**/*.{ts,tsx}',
+      'src/lib/**/*.{ts,tsx}',
     ],
     ignores: ['src/app/api/**'],
     rules: {
@@ -58,7 +58,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ['**/*.{js,jsx,ts,tsx,mjs}'],
+    files: ['**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/no-unused-vars': [
         'warn',
@@ -73,7 +73,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ['tests/**/*.{js,ts}'],
+    files: ['tests/**/*.ts'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
     },

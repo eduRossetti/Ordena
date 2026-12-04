@@ -15,13 +15,13 @@ const shared: Config = {
 const unit = createJestConfig({
   ...shared,
   displayName: 'unit',
-  testMatch: ['<rootDir>/tests/unit/**/*.test.{js,ts}'],
+  testMatch: ['<rootDir>/tests/unit/**/*.test.ts'],
 });
 
 const integration = createJestConfig({
   ...shared,
   displayName: 'integration',
-  testMatch: ['<rootDir>/tests/integration/**/*.test.{js,ts}'],
+  testMatch: ['<rootDir>/tests/integration/**/*.test.ts'],
   globalSetup: '<rootDir>/tests/integration/global-setup.ts',
   setupFiles: ['<rootDir>/tests/integration/setup-env.ts'],
   setupFilesAfterEnv: ['<rootDir>/tests/integration/disconnect-prisma.ts'],
@@ -31,7 +31,7 @@ const config = async (): Promise<Config> => ({
   projects: [await unit(), await integration()],
   // Cobertura só vale com `--coverage` (`npm run test:coverage`). Mede onde está a lógica;
   // telas, componentes e rotas ficam de fora (as rotas são exercitadas via os models).
-  collectCoverageFrom: ['src/models/**/*.{js,ts}', 'src/lib/**/*.{js,ts}'],
+  collectCoverageFrom: ['src/models/**/*.ts', 'src/lib/**/*.ts'],
   // Piso, não meta: ~5 pontos abaixo do medido em 2026-11-30 (models 96/90, lib 94/93).
   // Barra model novo sem teste sem travar refatoração. Suba aos poucos.
   coverageThreshold: {
