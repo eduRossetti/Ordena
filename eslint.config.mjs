@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import prettier from 'eslint-config-prettier/flat';
+import jest from 'eslint-plugin-jest';
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -34,6 +35,15 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
+    },
+  },
+  {
+    // Todo teste precisa afirmar algo (sem `expect`, ele passa sem provar nada).
+    files: ['tests/**/*.test.js'],
+    plugins: { jest },
+    rules: {
+      // Helpers `expect*` (ex.: expectPassThrough) também contam como asserção.
+      'jest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expect*'] }],
     },
   },
 ]);
