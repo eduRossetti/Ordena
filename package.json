@@ -7,11 +7,10 @@
   },
   "scripts": {
     "dev": "npm run db:up && prisma migrate deploy && next dev",
-    "dev:stop": "node scripts/dev-stop.ts",
+    "dev:stop": "node scripts/dev-stop.mjs",
     "build": "next build",
-    "vercel-build": "prisma migrate deploy --config prisma.config.ts && next build",
+    "vercel-build": "prisma migrate deploy --config prisma.config.js && next build",
     "start": "next start",
-    "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -49,22 +48,17 @@
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
-    "@types/node": "^24.19.4",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "^10.1.8",
     "husky": "^9.1.7",
     "jest": "^30.5.2",
-    "jiti": "^2.7.0",
     "lint-staged": "^17.6.3",
     "prettier": "^3.10.1",
-    "prisma": "^7.10.1",
-    "typescript": "~6.0.3"
+    "prisma": "^7.10.1"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,mjs}": [
+    "*.{js,jsx,mjs}": [
       "eslint --fix --no-warn-ignored",
       "prettier --write"
     ],

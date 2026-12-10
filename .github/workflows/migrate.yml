@@ -35,6 +35,6 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Aplicar migrations
-        run: npx prisma migrate deploy --config prisma.config.ts
+        run: npx prisma migrate deploy --config prisma.config.js
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

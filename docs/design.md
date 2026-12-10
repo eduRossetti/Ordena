@@ -51,13 +51,13 @@ Prefira componentes prontos do Primer (`Label`, `StateLabel`, `Banner`) para rep
 - **Sem sombras pesadas e sem gradientes.** Hierarquia por borda, espaçamento e peso de fonte.
 - **Tipografia e escala:** gerenciadas por `BaseStyles`, `Heading` e `Text` do Primer.
 - **Campos e toque no celular:** o `TextInput size="large"` do Primer tem fonte de 14px e 40px de altura, o que dá zoom automático no iOS (fonte < 16px) e alvo abaixo de 44px. Por isso o `FormField` (`src/components/ui/FormField.module.css`) força 16px de fonte e 44px de altura (inclusive no botão de ação interno, como o olho da senha, e em inputs `type="date"`), os botões de formulário e de link ajustam `--control-large-size: 2.75rem` no próprio CSS Module, e opções de `CheckboxGroup`/`RadioGroup` (`FormControl`) garantem `min-height: 2.75rem` e rótulo de 16px. Ao criar campo ou botão novo, use esses wrappers/ajustes em vez do tamanho padrão do Primer.
-- **PWA:** `theme_color` e `background_color` em `src/app/manifest.ts` e `viewport.themeColor` em `src/app/layout.tsx` usam `#0d1117` (cor de `--bgColor-default`) para a barra do sistema não destoar do app.
+- **PWA:** `theme_color` e `background_color` em `src/app/manifest.js` e `viewport.themeColor` em `src/app/layout.jsx` usam `#0d1117` (cor de `--bgColor-default`) para a barra do sistema não destoar do app.
 
 ## Como aplicar no código
 
-1. **Tema raiz (`src/app/layout.tsx` e `src/app/globals.css`):**
+1. **Tema raiz (`src/app/layout.jsx` e `src/app/globals.css`):**
    - `<html>` define `data-color-mode="dark"`, `data-dark-theme="dark"` e `data-light-theme="light"`.
-   - `ThemeProvider colorMode="night"` (importado de `@primer/react/next`; o de `@primer/react` está depreciado) e `BaseStyles` envolvem `{children}`.
+   - `ThemeProvider colorMode="night"` e `BaseStyles` envolvem `{children}`.
    - `globals.css` importa `dark.css` e `primitives.css`, fixa `color-scheme: dark` e pinta `body` com `var(--bgColor-default)` e `var(--fgColor-default)`.
 2. **Componentes:** use `@primer/react` (`Stack`, `Heading`, `Text`, `Button`, `LinkButton`, `Link`, `FormControl`, `TextInput`, `Banner`…) e ícones de `@primer/octicons-react`. Wrappers do projeto ficam em `src/components/ui/` (`FormField`, `PasswordField`, `StatusBanner`).
 3. **CSS próprio:** apenas em `*.module.css`, usando exclusivamente tokens do Primer (`var(--bgColor-*)`, `var(--fgColor-*)`, `var(--borderColor-*)`, `var(--base-size-*)`, `var(--borderRadius-*)`), nunca hex nem utilitários de Tailwind.
