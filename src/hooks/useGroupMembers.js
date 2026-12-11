@@ -68,5 +68,11 @@ export function useGroupMembers(groupId) {
     };
   }
 
+  // Recarga do mesmo grupo (ex.: depois de remover alguém): mantém a lista antiga na tela até a
+  // nova chegar, em vez de piscar "carregando".
+  if (state.groupId === groupId && state.status === 'ready') {
+    return { status: 'ready', members: state.members, error: null, reload };
+  }
+
   return { status: 'loading', members: [], error: null, reload };
 }
