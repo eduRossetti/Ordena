@@ -1,0 +1,88 @@
+.container {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--base-size-24);
+  padding-top: var(--base-size-16);
+}
+
+.card {
+  min-width: 0;
+  padding: var(--base-size-16);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-muted);
+}
+
+.name,
+.description {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  white-space: pre-wrap;
+}
+
+.muted {
+  color: var(--fgColor-muted);
+}
+
+.members {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-12);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--base-size-12);
+  min-height: var(--base-size-44);
+  padding: var(--base-size-12) var(--base-size-16);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-muted);
+}
+
+.currentUser {
+  border-color: var(--borderColor-accent-emphasis);
+  background: var(--bgColor-accent-muted);
+}
+
+.person {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.personName {
+  color: var(--fgColor-default);
+  font-weight: var(--base-text-weight-semibold);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.currentUser .personName {
+  color: var(--fgColor-accent);
+}
+
+.username {
+  color: var(--fgColor-muted);
+  font-size: var(--base-text-size-sm);
+  word-break: break-all;
+}
+
+.role {
+  flex-shrink: 0;
+}
