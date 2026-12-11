@@ -1,4 +1,12 @@
-import { ROLE_LABELS, canChangeMemberRole, canRemoveMember, sortMembersByRole } from '@/lib/groups';
+import {
+  ROLE_LABELS,
+  canChangeMemberRole,
+  canDeleteGroup,
+  canEditGroup,
+  canRemoveMember,
+  canTransferOwnership,
+  sortMembersByRole,
+} from '@/lib/groups';
 
 describe('lib/groups', () => {
   test('rotula os cargos em pt-BR', () => {
@@ -83,5 +91,44 @@ describe('canChangeMemberRole', () => {
   test('cargos desconhecidos ou ausentes não liberam nada', () => {
     expect(canChangeMemberRole(undefined, 'MEMBER')).toBe(false);
     expect(canChangeMemberRole('OWNER', 'GUEST')).toBe(false);
+  });
+});
+
+describe('canEditGroup', () => {
+  test('dono e administrador editam nome e descrição', () => {
+    expect(canEditGroup('OWNER')).toBe(true);
+    expect(canEditGroup('ADMIN')).toBe(true);
+  });
+
+  test('membro comum, cargo desconhecido ou ausente não editam', () => {
+    expect(canEditGroup('MEMBER')).toBe(false);
+    expect(canEditGroup('GUEST')).toBe(false);
+    expect(canEditGroup(undefined)).toBe(false);
+  });
+});
+
+describe('canDeleteGroup', () => {
+  test('só o dono apaga o grupo', () => {
+    expect(canDeleteGroup('OWNER')).toBe(true);
+    expect(canDeleteGroup('ADMIN')).toBe(false);
+    expect(canDeleteGroup('MEMBER')).toBe(false);
+    expect(canDeleteGroup(undefined)).toBe(false);
+  });
+});
+
+describe('canTransferOwnership', () => {
+  test('o dono transfere a posse para administrador ou membro', () => {
+    expect(canTransferOwnership('OWNER', 'ADMIN')).toBe(true);
+    expect(canTransferOwnership('OWNER', 'MEMBER')).toBe(true);
+  });
+
+  test('não há transferência para o próprio dono', () => {
+    expect(canTransferOwnership('OWNER', 'OWNER')).toBe(false);
+  });
+
+  test('só o dono transfere', () => {
+    expect(canTransferOwnership('ADMIN', 'MEMBER')).toBe(false);
+    expect(canTransferOwnership('MEMBER', 'MEMBER')).toBe(false);
+    expect(canTransferOwnership(undefined, 'MEMBER')).toBe(false);
   });
 });

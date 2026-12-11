@@ -1,16 +1,22 @@
 'use client';
 
-import { KebabHorizontalIcon, PersonIcon, ShieldIcon, TrashIcon } from '@primer/octicons-react';
+import {
+  KebabHorizontalIcon,
+  KeyIcon,
+  PersonIcon,
+  ShieldIcon,
+  TrashIcon,
+} from '@primer/octicons-react';
 import { ActionList, ActionMenu, ConfirmationDialog, IconButton } from '@primer/react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { apiFetch } from '@/lib/api';
-import { canChangeMemberRole, canRemoveMember } from '@/lib/groups';
+import { canChangeMemberRole, canRemoveMember, canTransferOwnership } from '@/lib/groups';
 import styles from './MemberActions.module.css';
 
 /**
- * Menu de gestão de um membro: promover/rebaixar (só o dono) e remover (dono e administradores,
- * conforme o cargo do alvo). Os botões só aparecem conforme os cargos; quem decide é a API.
+ * Menu de gestão de um membro: promover/rebaixar e transferir a posse (só o dono) e remover (dono
+ * e administradores, conforme o cargo do alvo). Os botões só aparecem conforme os cargos; quem decide é a API.
  */
 export default function MemberActions({
   groupId,
@@ -20,21 +26,24 @@ export default function MemberActions({
   onError,
   onClearError,
   onForbidden,
+  onOwnershipTransferred,
 }) {
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
   const menuButtonRef = useRef(null);
 
   const canRemove = canRemoveMember(actorRole, member.role);
   const canChangeRole = canChangeMemberRole(actorRole, member.role);
-  if (!canRemove && !canChangeRole) return null;
+  const canTransfer = canTransferOwnership(actorRole, member.role);
+  if (!canRemove && !canChangeRole && !canTransfer) return null;
 
   const path = `/groups/${groupId}/members/${encodeURIComponent(member.userId)}`;
   const nextRole = member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN';
 
-  async function run(request) {
+  async function run(request, onDone = onChanged) {
     if (pendingRef.current) return;
     pendingRef.current = true;
     setPending(true);
@@ -52,7 +61,7 @@ export default function MemberActions({
 
     // 404: a pessoa já saiu ou foi removida; a lista só precisa atualizar.
     if (result.ok || result.status === 404) {
-      onChanged?.();
+      onDone?.();
       return;
     }
     // 403: o cargo de quem age ou do alvo mudou; atualiza a tela para refletir o estado real.
@@ -72,6 +81,22 @@ export default function MemberActions({
       return;
     }
     run(() => apiFetch(path, { method: 'DELETE' }));
+  }
+
+  function handleTransferClose(gesture) {
+    setTransferOpen(false);
+    if (gesture !== 'confirm') {
+      requestAnimationFrame(() => menuButtonRef.current?.focus());
+      return;
+    }
+    run(
+      () =>
+        apiFetch(`/groups/${groupId}/ownership`, {
+          method: 'PUT',
+          body: { userId: member.userId },
+        }),
+      onOwnershipTransferred,
+    );
   }
 
   return (
@@ -99,6 +124,14 @@ export default function MemberActions({
                 {member.role === 'ADMIN' ? 'Tornar membro' : 'Tornar administrador'}
               </ActionList.Item>
             ) : null}
+            {canTransfer ? (
+              <ActionList.Item onSelect={() => setTransferOpen(true)}>
+                <ActionList.LeadingVisual>
+                  <KeyIcon />
+                </ActionList.LeadingVisual>
+                Transferir posse
+              </ActionList.Item>
+            ) : null}
             {canRemove ? (
               <ActionList.Item variant="danger" onSelect={() => setConfirmOpen(true)}>
                 <ActionList.LeadingVisual>
@@ -110,6 +143,21 @@ export default function MemberActions({
           </ActionList>
         </ActionMenu.Overlay>
       </ActionMenu>
+
+      {transferOpen ? (
+        <ConfirmationDialog
+          title="Transferir a posse?"
+          onClose={handleTransferClose}
+          confirmButtonContent="Transferir"
+          confirmButtonType="danger"
+          cancelButtonContent="Cancelar"
+        >
+          <p className={styles.dialogBody}>
+            {member.name} (@{member.username}) vira dono do grupo e você passa a ser administrador.
+            Só o novo dono pode desfazer isso.
+          </p>
+        </ConfirmationDialog>
+      ) : null}
 
       {confirmOpen ? (
         <ConfirmationDialog

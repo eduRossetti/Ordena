@@ -2,6 +2,7 @@
 
 import { Heading, Label, Stack, Text } from '@primer/react';
 import { useEffect, useRef, useState } from 'react';
+import GroupActions from '@/components/features/GroupActions';
 import GroupInvites from '@/components/features/GroupInvites';
 import MemberActions from '@/components/features/MemberActions';
 import ErrorState from '@/components/ui/ErrorState';
@@ -117,6 +118,10 @@ export default function GroupDetails({ groupId, userId }) {
                         reloadUser();
                         members.reload();
                       }}
+                      onOwnershipTransferred={() => {
+                        reloadUser();
+                        members.reload();
+                      }}
                     />
                   ) : null}
                 </span>
@@ -127,6 +132,8 @@ export default function GroupDetails({ groupId, userId }) {
       </section>
 
       {canInvite ? <GroupInvites groupId={groupId} /> : null}
+
+      <GroupActions groupId={groupId} role={role} memberCount={sortedMembers.length} />
     </div>
   );
 }
