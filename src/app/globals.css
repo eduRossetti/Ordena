@@ -12,3 +12,11 @@ body {
   /* viewport-fit=cover: respeita o notch no celular deitado. */
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
+
+/*
+ * Modais e overlays do Primer vivem num portal com `z-index: 1` inline, abaixo da barra
+ * inferior fixa (`BottomNav`, z-index 10). Sobe o portal para ficarem por cima dela.
+ */
+#__primerPortalRoot__ {
+  z-index: 100 !important;
+}

@@ -1,6 +1,20 @@
+.wrapper {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
 .button {
   /* Alvo de toque de 44px (o `IconButton size="large"` do Primer tem 40px). */
   --control-large-size: 2.75rem;
 
   flex-shrink: 0;
+}
+
+.counter {
+  position: absolute;
+  top: 0;
+  right: 0;
+  /* O contador é só visual: o número já está no rótulo do botão. */
+  pointer-events: none;
 }
