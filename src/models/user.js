@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { prisma } from 'infra/database';
-import { ConflictError, NotFoundError, UnauthorizedError } from 'infra/errors';
+import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from 'infra/errors';
 import password from '@/models/password';
 
 const publicSelect = {
@@ -33,6 +33,18 @@ const createSchema = z.object({
     .pipe(z.email('Informe um e-mail válido.')),
   password: z
     .string({ error: 'Informe a senha.' })
+    .min(8, 'A senha deve ter de 8 a 72 caracteres.')
+    .max(72, 'A senha deve ter de 8 a 72 caracteres.'),
+});
+
+// Espelhado em src/lib/validation/user.js (validação do formulário). Mude os dois juntos.
+const changePasswordSchema = z.object({
+  currentPassword: z
+    .string({ error: 'Informe a senha atual.' })
+    .min(1, 'Informe a senha atual.')
+    .max(72, 'A senha deve ter de 8 a 72 caracteres.'),
+  newPassword: z
+    .string({ error: 'Informe a nova senha.' })
     .min(8, 'A senha deve ter de 8 a 72 caracteres.')
     .max(72, 'A senha deve ter de 8 a 72 caracteres.'),
 });
@@ -111,6 +123,44 @@ function findOneByEmailWithHash(email) {
   return prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
 }
 
-const user = { create, findOneById, findAuthenticated, findOneByEmailWithHash, publicSelect };
+// Troca a senha e encerra as outras sessões; a atual (`sessionId`) continua válida.
+// Senha atual errada é 400, não 401: o front trata 401 como sessão expirada.
+async function changePassword(userId, sessionId, input) {
+  const data = changePasswordSchema.parse(input);
+  if (data.newPassword === data.currentPassword) {
+    throw new ValidationError({
+      message: 'A nova senha deve ser diferente da atual.',
+      action: 'Escolha uma senha diferente da atual.',
+    });
+  }
+
+  const account = await prisma.user.findUnique({ where: { id: userId } });
+  if (!account) throw new UnauthorizedError({ message: 'Sessão inválida ou expirada.' });
+
+  if (!(await password.compare(data.currentPassword, account.passwordHash))) {
+    throw new ValidationError({
+      message: 'A senha atual não confere.',
+      action: 'Digite a senha atual corretamente.',
+    });
+  }
+
+  const passwordHash = await password.hash(data.newPassword);
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+    prisma.session.updateMany({
+      where: { userId, revokedAt: null, id: { not: sessionId } },
+      data: { revokedAt: new Date() },
+    }),
+  ]);
+}
+
+const user = {
+  create,
+  changePassword,
+  findOneById,
+  findAuthenticated,
+  findOneByEmailWithHash,
+  publicSelect,
+};
 
 export default user;
