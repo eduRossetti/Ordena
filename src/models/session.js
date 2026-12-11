@@ -119,6 +119,19 @@ function revokeAllActive(userId) {
   });
 }
 
-const session = { create, refresh, revoke };
+/**
+ * Confere que a sessão do access token ainda vale (existe, não foi revogada nem expirou).
+ * O JWT sozinho não basta: trocar a senha ou sair revoga a sessão, e o token dela viveria
+ * até 15 min.
+ */
+async function assertActive(sessionId) {
+  const active = await prisma.session.findFirst({
+    where: { id: sessionId, revokedAt: null, expiresAt: { gt: new Date() } },
+    select: { id: true },
+  });
+  if (!active) throw new UnauthorizedError();
+}
+
+const session = { create, refresh, revoke, assertActive };
 
 export default session;

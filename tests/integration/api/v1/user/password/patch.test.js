@@ -1,6 +1,7 @@
 import { PATCH } from '@/app/api/v1/user/password/route';
 import { POST as login } from '@/app/api/v1/sessions/route';
 import { POST as refresh } from '@/app/api/v1/sessions/refresh/route';
+import { GET as getUser } from '@/app/api/v1/user/route';
 import orchestrator from '../../../../../orchestrator';
 
 beforeEach(async () => {
@@ -39,6 +40,10 @@ function refreshWith(refreshToken) {
   );
 }
 
+function currentUser(cookie) {
+  return getUser(new Request('http://localhost/api/v1/user', { headers: { cookie } }), {});
+}
+
 describe('PATCH /api/v1/user/password', () => {
   test('retorna 204 e permite entrar com a nova senha (a antiga deixa de valer)', async () => {
     const user = await orchestrator.createUser();
@@ -69,6 +74,34 @@ describe('PATCH /api/v1/user/password', () => {
     // A atual primeiro: reapresentar um refresh revogado derruba todas as sessões (reuso).
     expect((await refreshWith(current.refreshToken)).status).toBe(200);
     expect((await refreshWith(other.refreshToken)).status).toBe(401);
+  });
+
+  test('invalida na hora o access token das outras sessões, não só o refresh', async () => {
+    const user = await orchestrator.createUser();
+    const current = await orchestrator.createSession(user);
+    const other = await orchestrator.createSession(user);
+    expect((await currentUser(other.cookie)).status).toBe(200);
+
+    const response = await changePassword(current.cookie, {
+      currentPassword: user.password,
+      newPassword: 'nova-senha-456',
+    });
+    expect(response.status).toBe(204);
+
+    expect((await currentUser(other.cookie)).status).toBe(401);
+    expect((await currentUser(current.cookie)).status).toBe(200);
+  });
+
+  test('duas trocas simultâneas com a mesma senha atual: só uma vence', async () => {
+    const user = await orchestrator.createUser();
+    const { cookie } = await orchestrator.createSession(user);
+
+    const responses = await Promise.all([
+      changePassword(cookie, { currentPassword: user.password, newPassword: 'senha-do-a-456' }),
+      changePassword(cookie, { currentPassword: user.password, newPassword: 'senha-do-b-456' }),
+    ]);
+
+    expect(responses.map((r) => r.status).sort()).toEqual([204, 400]);
   });
 
   test('retorna 400 (não 401) com a senha atual errada', async () => {
