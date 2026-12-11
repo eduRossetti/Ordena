@@ -8,7 +8,8 @@ const ACCESS_COOKIE = 'access_token';
 // Telas que a pessoa deslogada pode abrir. Comparação exata: `/login-admin` não é pública.
 // `/refresh` renova a sessão: só nela (via fetch a /api/v1/sessions) o navegador envia o refresh
 // token, que tem Path=/api/v1/sessions e por isso nunca chega aqui no proxy.
-const PUBLIC_PATHS = new Set(['/login', '/signup', '/refresh']);
+// `/api-docs` é a documentação da API (Swagger UI): a spec não tem segredo e a API já é alcançável.
+const PUBLIC_PATHS = new Set(['/login', '/signup', '/refresh', '/api-docs']);
 
 /**
  * Porta de entrada das telas. JWT de acesso válido: passa. Sem ele (ausente, inválido ou
@@ -35,6 +36,7 @@ export async function proxy(request) {
 }
 
 export const config = {
-  // As rotas de API respondem 401 sozinhas (JSON); assets e PWA não podem ser bloqueados.
-  matcher: ['/((?!api/|_next/|favicon\\.ico$|manifest\\.webmanifest$|icons/).*)'],
+  // As rotas de API respondem 401 sozinhas (JSON); assets, PWA e a spec OpenAPI não podem ser
+  // bloqueados.
+  matcher: ['/((?!api/|_next/|favicon\\.ico$|manifest\\.webmanifest$|openapi\\.yaml$|icons/).*)'],
 };

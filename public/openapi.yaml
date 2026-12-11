@@ -1,0 +1,1337 @@
+openapi: 3.1.0
+
+info:
+  title: API do Ordena
+  version: 1.0.0
+  description: |
+    API do Ordena, app de tarefas compartilhadas em grupo.
+
+    ### Convenções
+
+    | | |
+    | --- | --- |
+    | **Prefixo** | `/api/v1` |
+    | **Sucesso** | O recurso direto no corpo, sem envelope. `204` não tem corpo. |
+    | **Erro** | `{ name, message, action, statusCode }`. `message` diz o que houve e `action` o que fazer, em pt-BR. |
+    | **Formatos** | Datas em ISO 8601 (UTC) e IDs em UUID. |
+
+    ### Autenticação
+
+    O login (`POST /sessions`) grava dois cookies `httpOnly`. Nenhum token vai no corpo e o navegador envia os cookies sozinho.
+
+    | Cookie | Validade | Enviado para |
+    | --- | --- | --- |
+    | `access_token` | 15 minutos | Toda rota protegida |
+    | `refresh_token` | 30 dias | Só `/api/v1/sessions` |
+
+    Cada uso do `refresh_token` o rotaciona. Reapresentar um já usado derruba todas as sessões da pessoa.
+
+    ### Grupos e papéis
+
+    Cada pessoa participa de **um** grupo, como `OWNER` (um por grupo), `ADMIN` ou `MEMBER`.
+    Quem não é membro recebe `404`: a API não revela se o grupo existe.
+
+servers:
+  - url: /api/v1
+    description: Mesma origem da página
+
+tags:
+  - name: Status
+    description: Saúde da aplicação.
+  - name: Usuários
+    description: Cadastro e usuário atual.
+  - name: Sessões
+    description: Login, renovação e logout.
+  - name: Grupos
+    description: Grupo, membros e posse.
+  - name: Convites
+    description: Convites para entrar num grupo, feitos por username.
+  - name: Tarefas
+    description: Tarefas de um grupo, com uma ou várias pessoas responsáveis.
+
+security:
+  - accessCookie: []
+
+paths:
+  /status:
+    get:
+      tags: [Status]
+      summary: Status da aplicação e do banco
+      security: []
+      responses:
+        '200':
+          description: Aplicação no ar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /users:
+    post:
+      tags: [Usuários]
+      summary: Cadastrar usuário
+      description: O `username` e o `email` são únicos. O `username` é gravado em minúsculas.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserInput'
+      responses:
+        '201':
+          description: Usuário criado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          description: Username ou e-mail já em uso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: ConflictError
+                message: Este username já está em uso.
+                action: Escolha outro username.
+                statusCode: 409
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /user:
+    get:
+      tags: [Usuários]
+      summary: Usuário autenticado
+      description: Devolve a pessoa logada e o grupo em que ela está (`membership`, ou `null` se não tiver grupo).
+      responses:
+        '200':
+          description: Usuário atual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticatedUser'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /user/invites:
+    get:
+      tags: [Convites]
+      summary: Convites pendentes recebidos
+      description: Convites com status `PENDING` endereçados ao usuário autenticado, do mais novo para o mais antigo.
+      responses:
+        '200':
+          description: Lista de convites (pode ser vazia).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invite'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /sessions:
+    post:
+      tags: [Sessões]
+      summary: Login
+      description: |
+        Valida e-mail e senha e abre uma sessão. Os tokens vêm só nos cookies `access_token` e
+        `refresh_token` (`Set-Cookie`); o corpo traz o usuário e quando o token de acesso expira.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+      responses:
+        '201':
+          description: Sessão criada.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetSessionCookies'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          description: E-mail ou senha não conferem.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: UnauthorizedError
+                message: Dados de autenticação não conferem.
+                action: Verifique o e-mail e a senha enviados.
+                statusCode: 401
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [Sessões]
+      summary: Logout
+      description: |
+        Revoga o refresh token enviado no cookie e limpa os dois cookies. É idempotente: sem cookie
+        ou com token desconhecido também responde `204`. Só recebe o cookie `refresh_token`
+        (`Path=/api/v1/sessions`).
+      security: []
+      responses:
+        '204':
+          description: Sessão encerrada.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/ClearSessionCookies'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /sessions/refresh:
+    post:
+      tags: [Sessões]
+      summary: Renovar a sessão
+      description: |
+        Troca o `refresh_token` (cookie) por um par novo de cookies. Cada refresh token vale uma vez:
+        reapresentar um já usado revoga todas as sessões da pessoa. Em `401` os cookies são limpos.
+      security:
+        - refreshCookie: []
+      responses:
+        '200':
+          description: Sessão renovada.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetSessionCookies'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401':
+          description: Refresh token ausente, vencido, revogado ou já usado. Os cookies são limpos (`Set-Cookie`).
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/ClearSessionCookies'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: UnauthorizedError
+                message: Usuário não autenticado.
+                action: Faça novamente o login para continuar.
+                statusCode: 401
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups:
+    post:
+      tags: [Grupos]
+      summary: Criar grupo
+      description: Quem cria vira `OWNER`. Cada pessoa participa de um grupo só.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGroupInput'
+      responses:
+        '201':
+          description: Grupo criado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '409':
+          description: A pessoa já participa de um grupo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: ConflictError
+                message: Você já participa de um grupo.
+                action: Saia do grupo atual para criar outro.
+                statusCode: 409
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{groupId}:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+    get:
+      tags: [Grupos]
+      summary: Ver grupo
+      description: Qualquer membro do grupo.
+      responses:
+        '200':
+          description: Grupo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/GroupNotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags: [Grupos]
+      summary: Editar grupo
+      description: Só `OWNER` e `ADMIN`. Informe ao menos um campo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGroupInput'
+      responses:
+        '200':
+          description: Grupo atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/GroupNotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [Grupos]
+      summary: Apagar grupo
+      description: Só o `OWNER`. Apaga também membros, convites e tarefas do grupo.
+      responses:
+        '204':
+          description: Grupo apagado.
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/GroupNotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{groupId}/members:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+    get:
+      tags: [Grupos]
+      summary: Listar membros
+      description: Qualquer membro do grupo. Ordenado por papel e depois por data de entrada.
+      responses:
+        '200':
+          description: Membros do grupo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Member'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/GroupNotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{groupId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+      - $ref: '#/components/parameters/UserId'
+    patch:
+      tags: [Grupos]
+      summary: Mudar o papel de um membro
+      description: |
+        Só o `OWNER`. O papel vira `ADMIN` ou `MEMBER`; a posse só muda por
+        `PUT /groups/{groupId}/ownership`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMemberRoleInput'
+      responses:
+        '200':
+          description: Membro atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          description: Grupo ou membro não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: NotFoundError
+                message: Membro não encontrado.
+                action: Verifique se os parâmetros enviados na consulta estão certos.
+                statusCode: 404
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [Grupos]
+      summary: Remover membro ou sair do grupo
+      description: |
+        - **`userId` igual ao seu:** a pessoa sai do grupo. O `OWNER` só sai se for o único membro
+          (o grupo é apagado); caso contrário recebe `409` e deve transferir a posse antes.
+        - **Outro `userId`:** `OWNER` e `ADMIN` removem um `MEMBER`; só o `OWNER` remove um `ADMIN`.
+          As tarefas atribuídas à pessoa perdem esse responsável.
+      responses:
+        '204':
+          description: Membro removido.
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          description: Grupo ou membro não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: NotFoundError
+                message: Membro não encontrado.
+                action: Verifique se os parâmetros enviados na consulta estão certos.
+                statusCode: 404
+        '409':
+          description: O dono precisa transferir a posse antes de sair.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: ConflictError
+                message: Você é o dono deste grupo.
+                action: Transfira a posse para outro membro antes de sair.
+                statusCode: 409
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{groupId}/ownership:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+    put:
+      tags: [Grupos]
+      summary: Transferir a posse do grupo
+      description: Só o `OWNER`. O novo dono precisa ser membro; o dono anterior vira `ADMIN`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferOwnershipInput'
+      responses:
+        '200':
+          description: O novo dono.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          description: Grupo ou membro não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: NotFoundError
+                message: Membro não encontrado.
+                action: Verifique se os parâmetros enviados na consulta estão certos.
+                statusCode: 404
+        '409':
+          description: A posse já foi transferida por outra requisição.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: ConflictError
+                message: A posse deste grupo já foi transferida.
+                action: Atualize a lista de membros.
+                statusCode: 409
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{groupId}/invites:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+    get:
+      tags: [Convites]
+      summary: Listar convites pendentes do grupo
+      description: Só `OWNER` e `ADMIN`.
+      responses:
+        '200':
+          description: Convites com status `PENDING`.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invite'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/GroupNotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags: [Convites]
+      summary: Convidar uma pessoa pelo username
+      description: Só `OWNER` e `ADMIN`. Só pode haver um convite pendente por pessoa e grupo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInviteInput'
+      responses:
+        '201':
+          description: Convite criado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invite'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          description: Grupo ou username não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: NotFoundError
+                message: Usuário não encontrado.
+                action: Confira o username.
+                statusCode: 404
+        '409':
+          description: A pessoa já está no grupo ou já tem convite pendente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: ConflictError
+                message: Já existe um convite pendente para esta pessoa.
+                action: Aguarde a resposta ou cancele o convite anterior.
+                statusCode: 409
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{groupId}/invites/{inviteId}:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+      - $ref: '#/components/parameters/InviteId'
+    delete:
+      tags: [Convites]
+      summary: Cancelar convite pendente
+      description: Só `OWNER` e `ADMIN`. O convite vira `CANCELED`.
+      responses:
+        '204':
+          description: Convite cancelado.
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          description: Grupo ou convite não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: NotFoundError
+                message: Convite não encontrado.
+                action: Verifique se os parâmetros enviados na consulta estão certos.
+                statusCode: 404
+        '409':
+          description: O convite já foi respondido ou cancelado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: ConflictError
+                message: Este convite já foi respondido ou cancelado.
+                action: Atualize a lista de convites.
+                statusCode: 409
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /invites/{inviteId}:
+    parameters:
+      - $ref: '#/components/parameters/InviteId'
+    patch:
+      tags: [Convites]
+      summary: Responder a um convite recebido
+      description: |
+        Só a pessoa convidada. `ACCEPTED` coloca a pessoa no grupo como `MEMBER`; se ela já estava
+        em outro grupo, sai dele antes (um `OWNER` com mais membros recebe `409`). `DECLINED`
+        recusa. A resposta de um aceite inclui `membership`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondInviteInput'
+      responses:
+        '200':
+          description: Convite respondido.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Invite'
+                  - $ref: '#/components/schemas/AcceptedInvite'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: Convite não encontrado ou de outra pessoa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: NotFoundError
+                message: Convite não encontrado.
+                action: Verifique se os parâmetros enviados na consulta estão certos.
+                statusCode: 404
+        '409':
+          description: O convite já foi respondido ou cancelado, ou a pessoa é dona do grupo atual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: ConflictError
+                message: Este convite já foi respondido ou cancelado.
+                action: Atualize seus convites.
+                statusCode: 409
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{groupId}/tasks:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+    get:
+      tags: [Tarefas]
+      summary: Listar tarefas do grupo
+      description: Qualquer membro. Da mais nova para a mais antiga.
+      parameters:
+        - name: status
+          in: query
+          description: Filtra pelo status. Sem o parâmetro, devolve todas.
+          schema:
+            $ref: '#/components/schemas/TaskStatus'
+      responses:
+        '200':
+          description: Tarefas do grupo (pode ser vazia).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/GroupNotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags: [Tarefas]
+      summary: Criar tarefa
+      description: |
+        Qualquer membro. Os `assigneeIds` precisam ser membros do grupo. Criada como `DONE`, já
+        nasce com `completedAt`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskInput'
+      responses:
+        '201':
+          description: Tarefa criada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/GroupNotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{groupId}/tasks/{taskId}:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [Tarefas]
+      summary: Ver tarefa
+      description: Qualquer membro do grupo.
+      responses:
+        '200':
+          description: Tarefa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/TaskNotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags: [Tarefas]
+      summary: Editar tarefa ou mudar o status
+      description: |
+        Informe ao menos um campo. Qualquer membro muda **só o `status`**; para editar os demais
+        campos é preciso ser o autor da tarefa, `ADMIN` ou `OWNER`. Ir para `DONE` preenche
+        `completedAt`; sair de `DONE` limpa. `assigneeIds` substitui a lista inteira.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaskInput'
+      responses:
+        '200':
+          description: Tarefa atualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/TaskNotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [Tarefas]
+      summary: Apagar tarefa
+      description: Só o autor da tarefa, `ADMIN` ou `OWNER`.
+      responses:
+        '204':
+          description: Tarefa apagada.
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/TaskNotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    accessCookie:
+      type: apiKey
+      in: cookie
+      name: access_token
+      description: JWT de acesso (15 min), gravado no login em cookie `httpOnly`. Renove com `POST /sessions/refresh`.
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+      description: Refresh token opaco (30 dias), cookie `httpOnly` com `Path=/api/v1/sessions`.
+
+  headers:
+    SetSessionCookies:
+      description: Grava `access_token` (`Path=/`) e `refresh_token` (`Path=/api/v1/sessions`), ambos `HttpOnly` e `SameSite=Lax`.
+      schema:
+        type: string
+    ClearSessionCookies:
+      description: Limpa `access_token` e `refresh_token` (`Max-Age=0`).
+      schema:
+        type: string
+
+  parameters:
+    GroupId:
+      name: groupId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InviteId:
+      name: inviteId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    ValidationError:
+      description: Dados inválidos (`ZodError` vira `ValidationError`, com a mensagem do primeiro problema).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            name: ValidationError
+            message: Informe o título da tarefa.
+            action: Ajuste os dados enviados e tente novamente.
+            statusCode: 400
+    UnauthorizedError:
+      description: Sem sessão válida (cookie `access_token` ausente, inválido ou vencido).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            name: UnauthorizedError
+            message: Usuário não autenticado.
+            action: Faça novamente o login para continuar.
+            statusCode: 401
+    ForbiddenError:
+      description: O papel da pessoa no grupo não permite a ação.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            name: ForbiddenError
+            message: Apenas o dono e os administradores podem fazer isso.
+            action: Peça a um administrador do grupo.
+            statusCode: 403
+    GroupNotFoundError:
+      description: Grupo inexistente **ou** a pessoa não é membro dele.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            name: NotFoundError
+            message: Grupo não encontrado.
+            action: Verifique se você ainda participa deste grupo.
+            statusCode: 404
+    TaskNotFoundError:
+      description: Grupo ou tarefa não encontrado (inexistente, de outro grupo, ou a pessoa não é membro).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            name: NotFoundError
+            message: Tarefa não encontrada.
+            action: Ela pode ter sido apagada ou não ser do seu grupo. Volte para a lista de tarefas.
+            statusCode: 404
+    InternalServerError:
+      description: Erro interno inesperado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            name: InternalServerError
+            message: Um erro interno não esperado aconteceu.
+            action: Entre em contato com o suporte.
+            statusCode: 500
+
+  schemas:
+    Error:
+      type: object
+      description: Formato de todo erro da API. Rotas não registradas para o método devolvem `405` (`MethodNotAllowedError`) no mesmo formato.
+      required: [name, message, action, statusCode]
+      properties:
+        name:
+          type: string
+          enum:
+            - ValidationError
+            - UnauthorizedError
+            - ForbiddenError
+            - NotFoundError
+            - MethodNotAllowedError
+            - ConflictError
+            - InternalServerError
+        message:
+          type: string
+          description: O que aconteceu.
+        action:
+          type: string
+          description: O que a pessoa deve fazer.
+        statusCode:
+          type: integer
+          enum: [400, 401, 403, 404, 405, 409, 500]
+
+    Role:
+      type: string
+      enum: [OWNER, ADMIN, MEMBER]
+    InviteStatus:
+      type: string
+      enum: [PENDING, ACCEPTED, DECLINED, CANCELED]
+    TaskStatus:
+      type: string
+      enum: [TODO, DONE]
+    Priority:
+      type: string
+      enum: [LOW, MEDIUM, HIGH]
+
+    UserSummary:
+      type: object
+      required: [id, username, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        name:
+          type: string
+
+    Status:
+      type: object
+      required: [updatedAt, dependencies]
+      properties:
+        updatedAt:
+          type: string
+          format: date-time
+        dependencies:
+          type: object
+          required: [database]
+          properties:
+            database:
+              type: object
+              required: [version, maxConnections, openedConnections]
+              properties:
+                version:
+                  type: string
+                  example: '16.4'
+                maxConnections:
+                  type: integer
+                openedConnections:
+                  type: integer
+
+    User:
+      type: object
+      required: [id, username, name, email, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+          example: maria_silva
+        name:
+          type: string
+          example: Maria Silva
+        email:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AuthenticatedUser:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          required: [membership]
+          properties:
+            membership:
+              description: Grupo em que a pessoa está, ou `null` se não tem grupo.
+              oneOf:
+                - type: 'null'
+                - type: object
+                  required: [groupId, groupName, role]
+                  properties:
+                    groupId:
+                      type: string
+                      format: uuid
+                    groupName:
+                      type: string
+                    role:
+                      $ref: '#/components/schemas/Role'
+
+    CreateUserInput:
+      type: object
+      required: [username, name, email, password]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 30
+          pattern: '^[A-Za-z0-9_]+$'
+          description: Letras, números e `_`. Gravado em minúsculas.
+          example: maria_silva
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          example: Maria Silva
+        email:
+          type: string
+          format: email
+          example: maria@exemplo.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: maria@exemplo.com
+        password:
+          type: string
+          format: password
+          maxLength: 72
+
+    SessionResponse:
+      type: object
+      description: Os tokens ficam nos cookies, nunca no corpo.
+      required: [user, expiresAt]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        expiresAt:
+          type: string
+          format: date-time
+          description: Quando o token de acesso expira (15 min).
+
+    Group:
+      type: object
+      required: [id, name, description, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Casa
+        description:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateGroupInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        description:
+          type: [string, 'null']
+          maxLength: 500
+          description: Texto vazio vira `null`.
+
+    UpdateGroupInput:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        description:
+          type: [string, 'null']
+          maxLength: 500
+          description: Texto vazio vira `null`.
+
+    Member:
+      type: object
+      required: [userId, username, name, role, joinedAt]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        username:
+          type: string
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        joinedAt:
+          type: string
+          format: date-time
+
+    UpdateMemberRoleInput:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [ADMIN, MEMBER]
+
+    TransferOwnershipInput:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: Novo dono. Precisa ser membro do grupo e diferente de você.
+
+    Invite:
+      type: object
+      required: [id, groupId, groupName, status, invitedUser, invitedBy, createdAt, respondedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        groupId:
+          type: string
+          format: uuid
+        groupName:
+          type: string
+        status:
+          $ref: '#/components/schemas/InviteStatus'
+        invitedUser:
+          $ref: '#/components/schemas/UserSummary'
+        invitedBy:
+          description: Quem convidou; `null` se a conta foi excluída.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/UserSummary'
+        createdAt:
+          type: string
+          format: date-time
+        respondedAt:
+          type: [string, 'null']
+          format: date-time
+
+    AcceptedInvite:
+      description: 'Convite aceito: o `Invite` mais o vínculo criado.'
+      allOf:
+        - $ref: '#/components/schemas/Invite'
+        - type: object
+          required: [membership]
+          properties:
+            membership:
+              type: object
+              required: [groupId, groupName, role]
+              properties:
+                groupId:
+                  type: string
+                  format: uuid
+                groupName:
+                  type: string
+                role:
+                  $ref: '#/components/schemas/Role'
+
+    CreateInviteInput:
+      type: object
+      required: [username]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          description: Username de quem será convidado (sem `@`; maiúsculas viram minúsculas).
+          example: joao_pereira
+
+    RespondInviteInput:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ACCEPTED, DECLINED]
+
+    Assignee:
+      type: object
+      required: [userId, username, name, assignedAt]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        username:
+          type: string
+        name:
+          type: string
+        assignedAt:
+          type: string
+          format: date-time
+
+    Task:
+      type: object
+      required:
+        [
+          id,
+          groupId,
+          title,
+          description,
+          status,
+          priority,
+          dueDate,
+          createdBy,
+          assignees,
+          completedAt,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        groupId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: Comprar café
+        description:
+          type: [string, 'null']
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        dueDate:
+          type: [string, 'null']
+          format: date-time
+        createdBy:
+          description: Autor; `null` se a conta foi excluída (a tarefa permanece).
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/UserSummary'
+        assignees:
+          type: array
+          items:
+            $ref: '#/components/schemas/Assignee'
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Preenchido quando `status` é `DONE`.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateTaskInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: [string, 'null']
+          maxLength: 1000
+          description: Texto vazio vira `null`.
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+          default: TODO
+        priority:
+          $ref: '#/components/schemas/Priority'
+          default: MEDIUM
+        dueDate:
+          type: [string, 'null']
+          format: date-time
+          description: 'Qualquer data reconhecida pelo `Date.parse` (ex.: `2026-12-31` ou ISO 8601).'
+        assigneeIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Responsáveis (membros do grupo). Repetidos são ignorados.
+
+    UpdateTaskInput:
+      type: object
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: [string, 'null']
+          maxLength: 1000
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        dueDate:
+          type: [string, 'null']
+          format: date-time
+        assigneeIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Substitui a lista de responsáveis inteira (`[]` remove todos).

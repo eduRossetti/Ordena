@@ -24,7 +24,8 @@ Modelo vivo: `/api/v1/status` (`src/app/api/v1/status/route.js`, `src/models/sta
    - Rota que exige login: `router.get(controller.authenticate, getHandler)` e use `ctx.user` (passe ao model como 1º argumento). Registre por método, não com `router.use`, para manter o 405. Corpo JSON: `await controller.readJson(request)`.
    - Params dinâmicos: `[id]/route.js`. Neste Next, `params` é uma **Promise**: use `await ctx.params`.
 5. **Testes**: um arquivo por método em `tests/integration/api/v1/<rota>/<metodo>.test.js` (escritos no passo 2; complete os casos de erro aqui). Além dos métodos implementados, cubra os **não implementados com 405** (como `status/post.test.js`). Veja `escrever-testes`.
-6. Rode `npm test && npm run lint && npm run format:check`.
+6. **Documente na spec** (`public/openapi.yaml`, OpenAPI 3.1): path, método, `requestBody` (restrições do Zod), respostas de sucesso e erros (reaproveite `components.responses`), `security: []` se a rota for pública. O teste `tests/unit/openapi.test.js` reprova rota ou método sem documentação (e o contrário), e 401/404 faltando em rota protegida. Conferir em `/api-docs`.
+7. Rode `npm run test:coverage && npm run lint && npm run format:check`.
 
 ## Regras
 

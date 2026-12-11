@@ -24,6 +24,7 @@ Transversal em `infra/`: `controller.js` (`errorHandlers` do next-connect: erro 
 
 - `/api/v1/...`; sucesso devolve o recurso direto (200/201, 204 sem corpo).
 - Erro: `{ name, message, action, statusCode }`.
+- Documentação: spec OpenAPI 3.1 em `public/openapi.yaml` (servida em `/openapi.yaml`) e Swagger UI em `/api-docs`, público. A spec é escrita à mão; `tests/unit/openapi.test.js` garante que ela cobre todos os `route.js`.
 
 | `name`                  | Status | Quando                                        |
 | ----------------------- | ------ | --------------------------------------------- |

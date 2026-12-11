@@ -1,0 +1,122 @@
+/* O Swagger UI só traz tema claro e o tema escuro por sobrescrita ficava ilegível. Ele ganha um
+   cartão claro próprio no meio da página escura: `color-scheme: light` troca as cores de sistema
+   (`Canvas`/`CanvasText`) para claro, sem hex solto (docs/design.md). `.container.container` sobe
+   a especificidade para vencer o CSS do pacote, que é carregado antes. */
+
+.container.container {
+  min-height: 50dvh;
+  padding-block: var(--base-size-8) var(--base-size-32);
+  border-radius: var(--borderRadius-large);
+  background: Canvas;
+  color: CanvasText;
+  color-scheme: light;
+}
+
+.error {
+  display: block;
+  padding: var(--base-size-16);
+  color: var(--fgColor-danger);
+}
+
+/* Servidor único e cookies httpOnly: "Servers" e "Authorize" não têm utilidade aqui
+   (a sessão é a do login do app, mostrada acima da documentação). */
+.container.container :global(.swagger-ui .scheme-container),
+.container.container :global(.swagger-ui .authorization__btn) {
+  display: none;
+}
+
+/* ---------- Introdução ---------- */
+.container.container :global(.swagger-ui .info) {
+  margin: var(--base-size-24) 0 var(--base-size-32);
+  padding-bottom: var(--base-size-24);
+  border-bottom: 1px solid rgb(0 0 0 / 12%);
+}
+
+.container.container :global(.swagger-ui .info .title) {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.container.container :global(.swagger-ui .info .base-url),
+.container.container :global(.swagger-ui .info > a) {
+  font-size: var(--text-body-size-small);
+}
+
+.container.container :global(.swagger-ui .info .description) {
+  max-width: 52rem;
+}
+
+.container.container :global(.swagger-ui .info .description p) {
+  margin: var(--base-size-8) 0;
+  font-size: var(--text-body-size-medium);
+  line-height: 1.6;
+}
+
+.container.container :global(.swagger-ui .info .description h3) {
+  margin: var(--base-size-24) 0 var(--base-size-8);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+/* Tabelas do Markdown (convenções e cookies): linhas separadas, sem o cabeçalho vazio. */
+.container.container :global(.swagger-ui .info .description table) {
+  display: table;
+  width: 100%;
+  margin: var(--base-size-8) 0 var(--base-size-12);
+  border-collapse: collapse;
+  font-size: var(--text-body-size-medium);
+}
+
+.container.container :global(.swagger-ui .info .description th),
+.container.container :global(.swagger-ui .info .description td) {
+  padding: var(--base-size-8) var(--base-size-12);
+  border-bottom: 1px solid rgb(0 0 0 / 10%);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+.container.container :global(.swagger-ui .info .description thead th) {
+  font-size: var(--text-body-size-small);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+
+.container.container :global(.swagger-ui .info .description td:first-child) {
+  width: 11rem;
+  white-space: nowrap;
+}
+
+/* Tabela de duas colunas sem título (convenções): esconde o cabeçalho vazio. */
+.container.container :global(.swagger-ui .info .description thead:has(th:empty)) {
+  display: none;
+}
+
+.container.container :global(.swagger-ui .info .description code) {
+  padding: 1px var(--base-size-6);
+  border-radius: var(--borderRadius-small);
+  background: rgb(0 0 0 / 6%);
+  font-size: 0.875em;
+}
+
+/* ---------- Grupos (tags) ---------- */
+.container.container :global(.swagger-ui .opblock-tag) {
+  padding-block: var(--base-size-12);
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 40rem) {
+  .container.container {
+    padding-inline: var(--base-size-4);
+  }
+
+  .container.container :global(.swagger-ui .wrapper) {
+    padding: 0 var(--base-size-8);
+  }
+
+  .container.container :global(.swagger-ui .info .description td:first-child) {
+    width: auto;
+    white-space: normal;
+  }
+}

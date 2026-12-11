@@ -1,0 +1,10 @@
+.muted {
+  color: var(--fgColor-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--base-size-8) var(--base-size-16);
+}
