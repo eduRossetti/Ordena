@@ -1,7 +1,8 @@
 /**
- * Validação no navegador dos formulários de cadastro e login.
+ * Validação no navegador dos formulários de cadastro, login e troca de senha.
  *
- * Espelha `createSchema` (src/models/user.js) e `loginSchema` (src/models/session.js):
+ * Espelha `createSchema` e `changePasswordSchema` (src/models/user.js) e `loginSchema`
+ * (src/models/session.js):
  * mudou uma regra ou mensagem lá, mude aqui também. A API continua sendo quem decide;
  * isto só antecipa o erro para mostrá-lo no campo.
  */
@@ -86,4 +87,37 @@ export function validateLogin(values = {}) {
   });
 
   return { data, fieldErrors };
+}
+
+/**
+ * Troca de senha. `confirmPassword` só existe no formulário (não vai para a API); a regra
+ * "diferente da atual" espelha `changePassword` em src/models/user.js.
+ */
+export function validateChangePassword(values = {}) {
+  const currentPassword = asString(values.currentPassword);
+  const newPassword = asString(values.newPassword);
+  const confirmPassword = asString(values.confirmPassword);
+
+  let newError;
+  if (!newPassword) newError = 'Informe a nova senha.';
+  else if (newPassword.length < 8 || newPassword.length > 72) newError = PASSWORD_LENGTH_MESSAGE;
+  else if (newPassword === currentPassword) newError = 'A nova senha deve ser diferente da atual.';
+
+  let confirmError;
+  if (!confirmPassword) confirmError = 'Confirme a nova senha.';
+  else if (confirmPassword !== newPassword) {
+    confirmError = 'A confirmação não confere com a nova senha.';
+  }
+
+  const fieldErrors = collectErrors({
+    currentPassword: !currentPassword
+      ? 'Informe a senha atual.'
+      : currentPassword.length > 72
+        ? PASSWORD_LENGTH_MESSAGE
+        : undefined,
+    newPassword: newError,
+    confirmPassword: confirmError,
+  });
+
+  return { data: { currentPassword, newPassword }, fieldErrors };
 }
