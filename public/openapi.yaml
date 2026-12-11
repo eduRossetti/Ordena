@@ -120,6 +120,31 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /user/password:
+    patch:
+      tags: [Usuários]
+      summary: Trocar a senha
+      description: |
+        Troca a senha da pessoa logada. A senha atual precisa conferir; se não conferir, a resposta é
+        **400** (não 401, que o front trata como sessão expirada). A nova senha tem de 8 a 72
+        caracteres e precisa ser diferente da atual. As outras sessões da pessoa são encerradas; a
+        sessão atual continua válida.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordInput'
+      responses:
+        '204':
+          description: Senha trocada.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
   /user/invites:
     get:
       tags: [Convites]
@@ -1054,6 +1079,21 @@ components:
           type: string
           format: password
           maxLength: 72
+
+    ChangePasswordInput:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+          format: password
+          maxLength: 72
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          description: Precisa ser diferente da senha atual.
 
     SessionResponse:
       type: object
