@@ -20,10 +20,13 @@
 }
 
 .card {
+  min-width: 0;
   padding: var(--base-size-16);
   border: 1px solid var(--borderColor-default);
   border-radius: var(--borderRadius-medium);
   background: var(--bgColor-muted);
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .muted {

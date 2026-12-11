@@ -1,4 +1,4 @@
-import { validateLogin, validateSignup } from '@/lib/validation/user';
+import { validateChangePassword, validateLogin, validateSignup } from '@/lib/validation/user';
 
 const validSignup = {
   name: 'Maria Silva',
@@ -117,5 +117,78 @@ describe('validateLogin', () => {
     expect(
       validateLogin({ email: 'maria@example.com', password: 'a'.repeat(73) }).fieldErrors,
     ).toEqual({ password: 'A senha deve ter de 8 a 72 caracteres.' });
+  });
+});
+
+describe('validateChangePassword', () => {
+  const valid = {
+    currentPassword: 'senha-forte-123',
+    newPassword: 'nova-senha-456',
+    confirmPassword: 'nova-senha-456',
+  };
+
+  test('aceita dados válidos e devolve só o que a API espera', () => {
+    const { fieldErrors, data } = validateChangePassword(valid);
+    expect(fieldErrors).toEqual({});
+    expect(data).toEqual({ currentPassword: 'senha-forte-123', newPassword: 'nova-senha-456' });
+  });
+
+  test('aponta campos vazios', () => {
+    expect(validateChangePassword({}).fieldErrors).toEqual({
+      currentPassword: 'Informe a senha atual.',
+      newPassword: 'Informe a nova senha.',
+      confirmPassword: 'Confirme a nova senha.',
+    });
+  });
+
+  test('nova senha curta ou longa', () => {
+    const message = 'A senha deve ter de 8 a 72 caracteres.';
+    expect(
+      validateChangePassword({ ...valid, newPassword: 'abc', confirmPassword: 'abc' }).fieldErrors,
+    ).toEqual({ newPassword: message });
+    const long = 'a'.repeat(73);
+    expect(
+      validateChangePassword({ ...valid, newPassword: long, confirmPassword: long }).fieldErrors,
+    ).toEqual({ newPassword: message });
+    const limit = 'a'.repeat(72);
+    expect(
+      validateChangePassword({ ...valid, newPassword: limit, confirmPassword: limit }).fieldErrors,
+    ).toEqual({});
+  });
+
+  test('nova senha igual à atual', () => {
+    expect(
+      validateChangePassword({
+        ...valid,
+        newPassword: valid.currentPassword,
+        confirmPassword: valid.currentPassword,
+      }).fieldErrors,
+    ).toEqual({ newPassword: 'A nova senha deve ser diferente da atual.' });
+  });
+
+  test('confirmação diferente da nova senha', () => {
+    expect(
+      validateChangePassword({ ...valid, confirmPassword: 'outra-coisa-789' }).fieldErrors,
+    ).toEqual({
+      confirmPassword: 'A confirmação não confere com a nova senha.',
+    });
+  });
+
+  test('senha atual acima de 72 caracteres', () => {
+    expect(
+      validateChangePassword({ ...valid, currentPassword: 'a'.repeat(73) }).fieldErrors,
+    ).toEqual({ currentPassword: 'A senha deve ter de 8 a 72 caracteres.' });
+  });
+
+  test('não apara espaços (a API também não)', () => {
+    const { data } = validateChangePassword({
+      currentPassword: ' atual com espaço ',
+      newPassword: ' nova com espaço ',
+      confirmPassword: ' nova com espaço ',
+    });
+    expect(data).toEqual({
+      currentPassword: ' atual com espaço ',
+      newPassword: ' nova com espaço ',
+    });
   });
 });
