@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Heading, Stack } from '@primer/react';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import PasswordField from '@/components/ui/PasswordField';
 import StatusBanner from '@/components/ui/StatusBanner';
 import { apiFetch } from '@/lib/api';
@@ -12,11 +12,13 @@ const FIELDS = ['currentPassword', 'newPassword', 'confirmPassword'];
 const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
 export default function ChangePasswordForm({ onSessionExpired }) {
+  const titleId = useId();
   const [values, setValues] = useState(EMPTY);
   const [fieldErrors, setFieldErrors] = useState({});
   const [apiError, setApiError] = useState(null);
   const [success, setSuccess] = useState(false);
   const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
   const formRef = useRef(null);
   const bannerRef = useRef(null);
 
@@ -32,7 +34,7 @@ export default function ChangePasswordForm({ onSessionExpired }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (pending) return;
+    if (pendingRef.current) return;
 
     const { data, fieldErrors: errors } = validateChangePassword(values);
     setFieldErrors(errors);
@@ -45,11 +47,13 @@ export default function ChangePasswordForm({ onSessionExpired }) {
       return;
     }
 
+    pendingRef.current = true;
     setPending(true);
     const result = await apiFetch('/user/password', { method: 'PATCH', body: data });
-    setPending(false);
 
     if (result.ok) {
+      pendingRef.current = false;
+      setPending(false);
       setValues(EMPTY);
       setSuccess(true);
       requestAnimationFrame(() => bannerRef.current?.focus());
@@ -62,6 +66,8 @@ export default function ChangePasswordForm({ onSessionExpired }) {
       return;
     }
 
+    pendingRef.current = false;
+    setPending(false);
     setApiError(result.error);
     if (result.error.name === 'ValidationError') {
       setValues((current) => ({ ...current, currentPassword: '' }));
@@ -74,9 +80,9 @@ export default function ChangePasswordForm({ onSessionExpired }) {
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} noValidate aria-labelledby="change-password-title">
+    <form ref={formRef} onSubmit={handleSubmit} noValidate aria-labelledby={titleId}>
       <Stack gap="normal">
-        <Heading as="h2" variant="small" id="change-password-title">
+        <Heading as="h2" variant="small" id={titleId}>
           Trocar senha
         </Heading>
 

@@ -13,6 +13,7 @@ export default function LogoutButton() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(null);
   const pendingRef = useRef(false);
+  const bannerRef = useRef(null);
 
   async function handleLogout() {
     if (pendingRef.current) return;
@@ -30,19 +31,21 @@ export default function LogoutButton() {
     pendingRef.current = false;
     setPending(false);
     setError(result.error);
+    requestAnimationFrame(() => bannerRef.current?.focus());
   }
 
   return (
     <div className={styles.wrapper}>
       {error ? (
-        <StatusBanner variant="critical" title={error.message}>
+        <StatusBanner ref={bannerRef} variant="critical" title={error.message}>
           {error.action}
         </StatusBanner>
       ) : null}
       <Button
+        type="button"
         block
         size="large"
-        variant="danger"
+        variant="default"
         leadingVisual={SignOutIcon}
         loading={pending}
         loadingAnnouncement="Saindo"
