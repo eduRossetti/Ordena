@@ -123,6 +123,13 @@ function findOneByEmailWithHash(email) {
   return prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
 }
 
+function wrongCurrentPassword() {
+  return new ValidationError({
+    message: 'A senha atual não confere.',
+    action: 'Digite a senha atual corretamente.',
+  });
+}
+
 // Troca a senha e encerra as outras sessões; a atual (`sessionId`) continua válida.
 // Senha atual errada é 400, não 401: o front trata 401 como sessão expirada.
 async function changePassword(userId, sessionId, input) {
@@ -138,20 +145,25 @@ async function changePassword(userId, sessionId, input) {
   if (!account) throw new UnauthorizedError({ message: 'Sessão inválida ou expirada.' });
 
   if (!(await password.compare(data.currentPassword, account.passwordHash))) {
-    throw new ValidationError({
-      message: 'A senha atual não confere.',
-      action: 'Digite a senha atual corretamente.',
-    });
+    throw wrongCurrentPassword();
   }
 
   const passwordHash = await password.hash(data.newPassword);
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
-    prisma.session.updateMany({
+  await prisma.$transaction(async (tx) => {
+    // Condicional no hash lido: se outra troca ganhou no meio, `count` é 0 e a senha atual
+    // que foi conferida já não é a atual.
+    const { count } = await tx.user.updateMany({
+      where: { id: userId, passwordHash: account.passwordHash },
+      data: { passwordHash },
+    });
+    if (count === 0) throw wrongCurrentPassword();
+    // Na mesma transação, depois do update: pega também sessões criadas com a senha antiga
+    // entre a leitura da conta e aqui.
+    await tx.session.updateMany({
       where: { userId, revokedAt: null, id: { not: sessionId } },
       data: { revokedAt: new Date() },
-    }),
-  ]);
+    });
+  });
 }
 
 const user = {

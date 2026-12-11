@@ -8,6 +8,7 @@ import {
   ValidationError,
 } from 'infra/errors';
 import { verifyAccessToken } from 'infra/token';
+import session from '@/models/session';
 
 // Mensagens padrão do Zod em português (fallback; nos schemas prefira mensagens explícitas).
 z.config(z.locales.pt());
@@ -82,11 +83,14 @@ function readCookie(request, name) {
 /**
  * Middleware next-connect: exige JWT de acesso válido e põe a identidade em `ctx.user`
  * ({ id, username, name, sessionId }). Só autentica; quem decide permissão é o model.
+ * Além do JWT, confere no banco que a sessão (`sid`) não foi revogada (logout, troca de senha).
  */
 async function authenticate(request, ctx, next) {
   const token = readCookie(request, ACCESS_COOKIE);
   if (!token) throw new UnauthorizedError();
-  ctx.user = await verifyAccessToken(token);
+  const user = await verifyAccessToken(token);
+  await session.assertActive(user.sessionId);
+  ctx.user = user;
   return next();
 }
 

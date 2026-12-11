@@ -91,7 +91,7 @@ Autenticação (JWT com `jose`, só backend por enquanto):
 
 - **Access token**: JWT HS256 de 15 min no cookie `access_token` (httpOnly, `SameSite=Lax`, `Secure` em produção). Payload só de identidade (`sub`, `username`, `name`, `sid`, `iss`, `aud`); **nunca** senha, e-mail ou papéis. Papel de grupo muda a qualquer hora, então o model confere no banco (`group_members`).
 - **Refresh token**: string opaca de 30 dias no cookie `refresh_token` (`Path=/api/v1/sessions`); o banco guarda só o hash sha256 (`sessions`). Cada uso rotaciona; reapresentar um já usado revoga todas as sessões do usuário.
-- Rota protegida: `router.get(controller.authenticate, handler)`. O middleware põe `ctx.user` (`{ id, username, name, sessionId }`) ou lança `UnauthorizedError`. Aplique por método (não com `router.use`) para que métodos não registrados continuem devolvendo 405.
+- Rota protegida: `router.get(controller.authenticate, handler)`. O middleware confere o JWT e também, no banco, que a sessão (`sid`) não foi revogada (logout, troca de senha), e põe `ctx.user` (`{ id, username, name, sessionId }`) ou lança `UnauthorizedError`. Aplique por método (não com `router.use`) para que métodos não registrados continuem devolvendo 405.
 - Corpo JSON: use `controller.readJson(request)` (JSON inválido vira 400, não 500).
 - `JWT_SECRET` (mín. 32 caracteres) vem do `.env`. Rotas: `POST /users` (cadastro), `POST|DELETE /sessions` (login, logout), `POST /sessions/refresh`, `GET /user` (usuário atual).
 - Em testes, use `orchestrator.createUser()` e `orchestrator.createSession(user)` (devolve a string `cookie`).
