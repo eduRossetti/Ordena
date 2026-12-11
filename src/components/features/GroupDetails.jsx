@@ -2,6 +2,7 @@
 
 import { Heading, Label, Stack, Text } from '@primer/react';
 import { useEffect } from 'react';
+import GroupInvites from '@/components/features/GroupInvites';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import { useGroup } from '@/hooks/useGroup';
@@ -13,7 +14,7 @@ import styles from './GroupDetails.module.css';
 export default function GroupDetails({ groupId, userId }) {
   const group = useGroup(groupId);
   const members = useGroupMembers(groupId);
-  const { reload: reloadUser } = useUser();
+  const { user, reload: reloadUser } = useUser();
 
   const isNotFound =
     (group.status === 'error' && group.error?.statusCode === 404) ||
@@ -43,6 +44,10 @@ export default function GroupDetails({ groupId, userId }) {
   }
 
   const sortedMembers = sortMembersByRole(members.members);
+  // Esconder por cargo é conforto visual: quem decide a permissão é a API.
+  const role =
+    members.members.find((member) => member.userId === userId)?.role ?? user?.membership?.role;
+  const canInvite = role === 'OWNER' || role === 'ADMIN';
 
   return (
     <div className={styles.container}>
@@ -87,6 +92,8 @@ export default function GroupDetails({ groupId, userId }) {
           })}
         </ul>
       </section>
+
+      {canInvite ? <GroupInvites groupId={groupId} /> : null}
     </div>
   );
 }
