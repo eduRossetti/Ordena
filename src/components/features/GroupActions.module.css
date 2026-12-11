@@ -1,0 +1,23 @@
+.section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--base-size-12);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-8);
+}
+
+.button {
+  /* Alvo de toque de 44px (o `large` do Primer tem 40px). */
+  --control-large-size: 2.75rem;
+}
+
+.dialogBody {
+  margin: 0;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}

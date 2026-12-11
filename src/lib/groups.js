@@ -42,3 +42,18 @@ export function canRemoveMember(actorRole, targetRole) {
 export function canChangeMemberRole(actorRole, targetRole) {
   return actorRole === 'OWNER' && MANAGEABLE_ROLES.includes(targetRole);
 }
+
+/** Dono e administradores editam nome e descrição (espelha `update` no model). */
+export function canEditGroup(role) {
+  return role === 'OWNER' || role === 'ADMIN';
+}
+
+/** Só o dono apaga o grupo (espelha `remove` no model). */
+export function canDeleteGroup(role) {
+  return role === 'OWNER';
+}
+
+/** Só o dono transfere a posse, e para quem não é o dono (espelha `transferOwnership`). */
+export function canTransferOwnership(actorRole, targetRole) {
+  return actorRole === 'OWNER' && MANAGEABLE_ROLES.includes(targetRole);
+}
