@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { SignJWT } from 'jose';
 import { signAccessToken } from 'infra/token';
-import { proxy } from '@/proxy';
+import { config, proxy } from '@/proxy';
 
 const SECRET = 'segredo-de-teste-com-mais-de-32-caracteres-ok';
 
@@ -77,12 +77,31 @@ describe('proxy (proteção de rotas)', () => {
     );
   });
 
-  test.each(['/login', '/signup', '/refresh'])('%s é pública, mesmo sem sessão', async (path) => {
-    expectPassThrough(await proxy(request(path)));
-  });
+  test.each(['/login', '/signup', '/refresh', '/api-docs'])(
+    '%s é pública, mesmo sem sessão',
+    async (path) => {
+      expectPassThrough(await proxy(request(path)));
+    },
+  );
 
   test('não confunde prefixo de rota pública com rota pública', async () => {
     expectRedirectToRefresh(await proxy(request('/login-admin')), '/login-admin');
     expectRedirectToRefresh(await proxy(request('/signup/extra')), '/signup/extra');
+  });
+
+  // O `matcher` é um padrão de path-to-regexp; com este formato (sem `:param` nem `*`) vale como regex.
+  describe('matcher', () => {
+    const matcher = new RegExp(`^${config.matcher[0]}$`);
+
+    test.each(['/openapi.yaml', '/api/v1/status', '/manifest.webmanifest', '/_next/static/a.js'])(
+      '%s fica fora do proxy',
+      (path) => {
+        expect(matcher.test(path)).toBe(false);
+      },
+    );
+
+    test.each(['/', '/api-docs', '/tasks/abc'])('%s passa pelo proxy', (path) => {
+      expect(matcher.test(path)).toBe(true);
+    });
   });
 });

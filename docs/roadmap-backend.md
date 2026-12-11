@@ -91,7 +91,7 @@ Legenda: **Aprender** = estudar o conceito · **Fazer** = praticar de verdade (d
 - [ ] Aprender: formato padrão de erro
 - [ ] Aprender: paginação, filtros e ordenação em listagens
 - [ ] Aprender: idempotência
-- [ ] Aprender: documentação da API (OpenAPI/Swagger)
+- [x] Aprender: documentação da API (OpenAPI/Swagger) — `public/openapi.yaml` + `/api-docs` (plano em `docs/plans/2026-12-11-swagger.md`)
 - [ ] Fazer: construir um CRUD completo de um recurso
 - [ ] Fazer: consumir sua API com `curl` ou um cliente HTTP
 

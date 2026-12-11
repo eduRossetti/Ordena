@@ -1,0 +1,48 @@
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--base-size-16) var(--base-size-16) var(--base-size-48);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--base-size-12);
+  padding-block: var(--base-size-8) var(--base-size-16);
+  border-bottom: 1px solid var(--borderColor-default);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-12);
+}
+
+.icon {
+  border-radius: var(--borderRadius-medium);
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+/* Alvo de toque de 44px no celular (docs/design.md). */
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--fgColor-accent);
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.session {
+  margin-block: var(--base-size-16);
+}
