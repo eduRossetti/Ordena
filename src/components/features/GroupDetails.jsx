@@ -1,10 +1,12 @@
 'use client';
 
 import { Heading, Label, Stack, Text } from '@primer/react';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import GroupInvites from '@/components/features/GroupInvites';
+import MemberActions from '@/components/features/MemberActions';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
+import StatusBanner from '@/components/ui/StatusBanner';
 import { useGroup } from '@/hooks/useGroup';
 import { useGroupMembers } from '@/hooks/useGroupMembers';
 import { useUser } from '@/hooks/useUser';
@@ -15,6 +17,8 @@ export default function GroupDetails({ groupId, userId }) {
   const group = useGroup(groupId);
   const members = useGroupMembers(groupId);
   const { user, reload: reloadUser } = useUser();
+  const [actionError, setActionError] = useState(null);
+  const errorRef = useRef(null);
 
   const isNotFound =
     (group.status === 'error' && group.error?.statusCode === 404) ||
@@ -25,6 +29,11 @@ export default function GroupDetails({ groupId, userId }) {
   useEffect(() => {
     if (isNotFound) reloadUser();
   }, [isNotFound, reloadUser]);
+
+  function handleActionError(error) {
+    setActionError(error);
+    requestAnimationFrame(() => errorRef.current?.focus());
+  }
 
   if (group.status === 'loading' || members.status === 'loading') {
     return <LoadingState label="Carregando grupo…" />;
@@ -70,6 +79,11 @@ export default function GroupDetails({ groupId, userId }) {
         <Heading as="h2" variant="small" id="group-members-title">
           Membros ({sortedMembers.length})
         </Heading>
+        {actionError ? (
+          <StatusBanner ref={errorRef} variant="critical" title={actionError.message}>
+            {actionError.action}
+          </StatusBanner>
+        ) : null}
         <ul className={styles.list}>
           {sortedMembers.map((member) => {
             const isCurrentUser = member.userId === userId;
@@ -84,9 +98,28 @@ export default function GroupDetails({ groupId, userId }) {
                   </span>
                   <span className={styles.username}>@{member.username}</span>
                 </span>
-                <Label variant={ROLE_VARIANTS[member.role] ?? 'secondary'} className={styles.role}>
-                  {ROLE_LABELS[member.role] ?? member.role}
-                </Label>
+                <span className={styles.trailing}>
+                  <Label
+                    variant={ROLE_VARIANTS[member.role] ?? 'secondary'}
+                    className={styles.role}
+                  >
+                    {ROLE_LABELS[member.role] ?? member.role}
+                  </Label>
+                  {!isCurrentUser ? (
+                    <MemberActions
+                      groupId={groupId}
+                      member={member}
+                      actorRole={role}
+                      onChanged={members.reload}
+                      onError={handleActionError}
+                      onClearError={() => setActionError(null)}
+                      onForbidden={() => {
+                        reloadUser();
+                        members.reload();
+                      }}
+                    />
+                  ) : null}
+                </span>
               </li>
             );
           })}

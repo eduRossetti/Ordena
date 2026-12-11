@@ -1,4 +1,4 @@
-import { ROLE_LABELS, sortMembersByRole } from '@/lib/groups';
+import { ROLE_LABELS, canChangeMemberRole, canRemoveMember, sortMembersByRole } from '@/lib/groups';
 
 describe('lib/groups', () => {
   test('rotula os cargos em pt-BR', () => {
@@ -33,5 +33,55 @@ describe('lib/groups', () => {
   test('devolve lista vazia quando a entrada não é array', () => {
     expect(sortMembersByRole(null)).toEqual([]);
     expect(sortMembersByRole(undefined)).toEqual([]);
+  });
+});
+
+describe('canRemoveMember', () => {
+  test('o dono remove administradores e membros', () => {
+    expect(canRemoveMember('OWNER', 'ADMIN')).toBe(true);
+    expect(canRemoveMember('OWNER', 'MEMBER')).toBe(true);
+  });
+
+  test('o administrador remove só membros comuns', () => {
+    expect(canRemoveMember('ADMIN', 'MEMBER')).toBe(true);
+    expect(canRemoveMember('ADMIN', 'ADMIN')).toBe(false);
+    expect(canRemoveMember('ADMIN', 'OWNER')).toBe(false);
+  });
+
+  test('membro comum não remove ninguém', () => {
+    expect(canRemoveMember('MEMBER', 'MEMBER')).toBe(false);
+    expect(canRemoveMember('MEMBER', 'ADMIN')).toBe(false);
+  });
+
+  test('ninguém remove o dono por aqui (sair do grupo é outro fluxo)', () => {
+    expect(canRemoveMember('OWNER', 'OWNER')).toBe(false);
+  });
+
+  test('cargos desconhecidos ou ausentes não liberam nada', () => {
+    expect(canRemoveMember(undefined, 'MEMBER')).toBe(false);
+    expect(canRemoveMember('GUEST', 'MEMBER')).toBe(false);
+    expect(canRemoveMember('OWNER', 'GUEST')).toBe(false);
+  });
+});
+
+describe('canChangeMemberRole', () => {
+  test('só o dono muda cargos, e só de administrador e membro', () => {
+    expect(canChangeMemberRole('OWNER', 'ADMIN')).toBe(true);
+    expect(canChangeMemberRole('OWNER', 'MEMBER')).toBe(true);
+  });
+
+  test('o cargo do dono não muda por aqui', () => {
+    expect(canChangeMemberRole('OWNER', 'OWNER')).toBe(false);
+  });
+
+  test('administrador e membro não mudam cargos', () => {
+    expect(canChangeMemberRole('ADMIN', 'MEMBER')).toBe(false);
+    expect(canChangeMemberRole('ADMIN', 'ADMIN')).toBe(false);
+    expect(canChangeMemberRole('MEMBER', 'MEMBER')).toBe(false);
+  });
+
+  test('cargos desconhecidos ou ausentes não liberam nada', () => {
+    expect(canChangeMemberRole(undefined, 'MEMBER')).toBe(false);
+    expect(canChangeMemberRole('OWNER', 'GUEST')).toBe(false);
   });
 });

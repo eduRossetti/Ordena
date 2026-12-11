@@ -21,3 +21,24 @@ export function sortMembersByRole(members) {
   };
   return [...members].sort((a, b) => rank(a.role) - rank(b.role));
 }
+
+const MANAGEABLE_ROLES = ['ADMIN', 'MEMBER'];
+
+/**
+ * Se `actorRole` pode remover um membro com cargo `targetRole` (espelha `removeMember` em
+ * src/models/group.js): o dono remove administradores e membros; o administrador, só membros.
+ * Só esconde botões; a API decide.
+ */
+export function canRemoveMember(actorRole, targetRole) {
+  if (actorRole === 'OWNER') return MANAGEABLE_ROLES.includes(targetRole);
+  if (actorRole === 'ADMIN') return targetRole === 'MEMBER';
+  return false;
+}
+
+/**
+ * Se `actorRole` pode promover/rebaixar um membro com cargo `targetRole` (espelha
+ * `updateMemberRole`): só o dono, e nunca o cargo do dono. Só esconde botões; a API decide.
+ */
+export function canChangeMemberRole(actorRole, targetRole) {
+  return actorRole === 'OWNER' && MANAGEABLE_ROLES.includes(targetRole);
+}
