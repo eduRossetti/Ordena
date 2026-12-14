@@ -25,3 +25,22 @@
 .mineLabel {
   color: var(--fgColor-default);
 }
+
+@media (min-width: 48rem) {
+  .filters {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--base-size-16);
+    padding-block: var(--base-size-20) var(--base-size-16);
+  }
+
+  .segmented button {
+    padding-inline: var(--base-size-12);
+  }
+
+  .mineRow {
+    justify-content: flex-end;
+    flex-shrink: 0;
+  }
+}

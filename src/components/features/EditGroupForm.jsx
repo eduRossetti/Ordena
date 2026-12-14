@@ -130,12 +130,11 @@ function Form({ groupId, initial }) {
           {...fieldProps('description')}
         />
 
-        <Stack gap="condensed" className={styles.actions}>
+        <div className={styles.actions}>
           <Button
             type="submit"
             variant="primary"
             size="large"
-            block
             loading={pending}
             loadingAnnouncement="Salvando grupo"
             className={styles.actionButton}
@@ -146,14 +145,13 @@ function Form({ groupId, initial }) {
             type="button"
             variant="invisible"
             size="large"
-            block
             disabled={pending}
             onClick={goBack}
             className={styles.actionButton}
           >
             Cancelar
           </Button>
-        </Stack>
+        </div>
       </Stack>
     </form>
   );

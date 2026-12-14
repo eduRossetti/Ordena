@@ -60,3 +60,10 @@
 .errorIcon {
   flex-shrink: 0;
 }
+
+@media (min-width: 48rem) {
+  .grid {
+    gap: var(--base-size-8);
+    max-width: 28rem;
+  }
+}

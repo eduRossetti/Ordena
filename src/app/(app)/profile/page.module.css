@@ -1,8 +1,37 @@
 .section {
+  width: 100%;
+  max-width: 44rem;
   padding-top: var(--base-size-16);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-12);
 }
 
 .action {
   /* Alvo de toque de 44px (o `large` do Primer tem 40px). */
   --control-large-size: 2.75rem;
+}
+
+/* Classe repetida: vence a regra do Primer (`.prc-Button-ButtonBase`), que tem a mesma especificidade. */
+.action.action {
+  width: 100%;
+}
+
+@media (min-width: 48rem) {
+  .section {
+    padding-top: var(--base-size-24);
+  }
+
+  .actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .action.action {
+    width: auto;
+  }
 }

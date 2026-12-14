@@ -30,27 +30,31 @@ export default function TaskCard({ task }) {
 
   return (
     <NextLink href={`/tasks/${task.id}`} aria-label={ariaLabel} className={styles.card}>
-      <Text as="span" weight="semibold" className={styles.title}>
-        {task.title}
-      </Text>
+      <div className={styles.primary}>
+        <Text as="span" weight="semibold" className={styles.title}>
+          {task.title}
+        </Text>
+
+        <div className={styles.meta} aria-hidden="true">
+          {recurrenceLabel ? (
+            <span className={styles.metaRow}>
+              <SyncIcon size={14} className={styles.metaIcon} />
+              <span className={styles.metaText}>{recurrenceLabel}</span>
+            </span>
+          ) : null}
+
+          <span className={styles.metaRow}>
+            <PersonIcon size={14} className={styles.metaIcon} />
+            <span className={styles.metaText}>{assigneesSummary}</span>
+          </span>
+        </div>
+      </div>
 
       <div className={styles.labels} aria-hidden="true">
         <Label variant={statusVariant}>{statusLabel}</Label>
         <Label variant={PRIORITY_VARIANTS[task.priority] ?? 'secondary'}>
           Prioridade {priorityLabel.toLowerCase()}
         </Label>
-      </div>
-
-      {recurrenceLabel ? (
-        <div className={styles.metaRow} aria-hidden="true">
-          <SyncIcon size={14} className={styles.metaIcon} />
-          <span className={styles.metaText}>{recurrenceLabel}</span>
-        </div>
-      ) : null}
-
-      <div className={styles.metaRow} aria-hidden="true">
-        <PersonIcon size={14} className={styles.metaIcon} />
-        <span className={styles.metaText}>{assigneesSummary}</span>
       </div>
     </NextLink>
   );

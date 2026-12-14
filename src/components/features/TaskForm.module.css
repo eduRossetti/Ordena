@@ -1,3 +1,9 @@
+.priorityGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--base-size-8);
+}
+
 .radioOption {
   align-items: center;
   min-height: 2.75rem;
@@ -30,12 +36,20 @@
 }
 
 .actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-8);
   margin-top: var(--base-size-8);
 }
 
 .actionButton {
   /* Alvo de toque de 44px (o `large` do Primer tem 40px). */
   --control-large-size: 2.75rem;
+}
+
+/* Classe repetida: vence a regra do Primer (`.prc-Button-ButtonBase`), que tem a mesma especificidade. */
+.actionButton.actionButton {
+  width: 100%;
 }
 
 .assignees:focus {
@@ -46,4 +60,20 @@
   outline: 2px solid var(--focus-outlineColor);
   outline-offset: var(--base-size-4);
   border-radius: var(--borderRadius-medium);
+}
+
+@media (min-width: 48rem) {
+  .priorityGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .actions {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--base-size-12);
+  }
+
+  .actionButton.actionButton {
+    width: auto;
+  }
 }

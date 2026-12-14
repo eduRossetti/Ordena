@@ -15,3 +15,17 @@
 .item {
   display: block;
 }
+
+@media (min-width: 48rem) {
+  .list {
+    gap: 0;
+    border: 1px solid var(--borderColor-default);
+    border-radius: var(--borderRadius-medium);
+    background: var(--bgColor-default);
+    overflow: hidden;
+  }
+
+  .item + .item {
+    border-top: 1px solid var(--borderColor-default);
+  }
+}

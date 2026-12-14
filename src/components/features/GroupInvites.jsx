@@ -155,35 +155,38 @@ export default function GroupInvites({ groupId }) {
             </StatusBanner>
           ) : null}
 
-          <FormField
-            ref={inputRef}
-            label="Username"
-            name="username"
-            value={username}
-            error={fieldError}
-            onChange={(event) => {
-              setUsername(event.target.value);
-              setFieldError(undefined);
-            }}
-            leadingVisual="@"
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            size="large"
-            block
-            leadingVisual={PersonAddIcon}
-            loading={pending}
-            loadingAnnouncement="Enviando convite"
-            disabled={cancelingId !== null}
-            className={styles.button}
-          >
-            Convidar
-          </Button>
+          <div className={styles.formRow}>
+            <div className={styles.fieldWrap}>
+              <FormField
+                ref={inputRef}
+                label="Username"
+                name="username"
+                value={username}
+                error={fieldError}
+                onChange={(event) => {
+                  setUsername(event.target.value);
+                  setFieldError(undefined);
+                }}
+                leadingVisual="@"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+            </div>
+            <Button
+              type="submit"
+              variant="primary"
+              size="large"
+              leadingVisual={PersonAddIcon}
+              loading={pending}
+              loadingAnnouncement="Enviando convite"
+              disabled={cancelingId !== null}
+              className={styles.button}
+            >
+              Convidar
+            </Button>
+          </div>
         </Stack>
       </form>
 

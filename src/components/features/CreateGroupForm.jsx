@@ -145,12 +145,11 @@ export default function CreateGroupForm() {
           {...fieldProps('description')}
         />
 
-        <Stack gap="condensed" className={styles.actions}>
+        <div className={styles.actions}>
           <Button
             type="submit"
             variant="primary"
             size="large"
-            block
             loading={pending}
             loadingAnnouncement={created ? 'Carregando seu grupo' : 'Criando grupo'}
             className={styles.actionButton}
@@ -161,13 +160,12 @@ export default function CreateGroupForm() {
             type="button"
             variant="invisible"
             size="large"
-            block
             onClick={handleCancel}
             className={styles.actionButton}
           >
             Cancelar
           </Button>
-        </Stack>
+        </div>
       </Stack>
     </form>
   );

@@ -53,6 +53,22 @@ Prefira componentes prontos do Primer (`Label`, `StateLabel`, `Banner`) para rep
 - **Campos e toque no celular:** o `TextInput size="large"` do Primer tem fonte de 14px e 40px de altura, o que dá zoom automático no iOS (fonte < 16px) e alvo abaixo de 44px. Por isso o `FormField` (`src/components/ui/FormField.module.css`) força 16px de fonte e 44px de altura (inclusive no botão de ação interno, como o olho da senha, e em inputs `type="date"`), os botões de formulário e de link ajustam `--control-large-size: 2.75rem` no próprio CSS Module, e opções de `CheckboxGroup`/`RadioGroup` (`FormControl`) garantem `min-height: 2.75rem` e rótulo de 16px. Ao criar campo ou botão novo, use esses wrappers/ajustes em vez do tamanho padrão do Primer.
 - **PWA:** `theme_color` e `background_color` em `src/app/manifest.js` e `viewport.themeColor` em `src/app/layout.jsx` usam `#0d1117` (cor de `--bgColor-default`) para a barra do sistema não destoar do app.
 
+## Responsividade e breakpoints
+
+O Ordena continua **mobile-first** (celular como base) e se adapta para tablets, notebooks e monitores largos usando breakpoints alinhados aos do `@primer/primitives` (`@media (min-width: ...)`):
+
+| Faixa                    | Media query | Navegação                               | Conteúdo                                                                              |
+| ------------------------ | ----------- | --------------------------------------- | ------------------------------------------------------------------------------------- |
+| Celular (base)           | `< 34rem`   | `BottomNav` fixa embaixo                | 1 coluna (`100%`, padding `16px`); botões `100%`; cards separados                     |
+| Celular largo / paisagem | `>= 34rem`  | `BottomNav` (links limitados a `36rem`) | 1 coluna até `40rem` centralizada (padding `20px`)                                    |
+| Tablet retrato           | `>= 48rem`  | `SideNav` fixa à esquerda (`14rem`)     | Container até `68rem`; lista de tarefas estilo GitHub Issues; forms/perfil `44rem`    |
+| Tablet paisagem / PC     | `>= 64rem`  | `SideNav` fixa à esquerda (`15.5rem`)   | Detalhe da tarefa e Grupo em 2 colunas (`minmax(0, 1fr)` + painel lateral)            |
+| Desktop largo / monitor  | `>= 80rem`  | `SideNav` fixa à esquerda (`16rem`)     | Teto fixo em `68rem` centralizado para manter leitura confortável em telas widescreen |
+
+- **Notificações:** o sino `NotificationBell` fica no `TasksHeader` (à direita do botão `+` no celular e à direita de `Nova tarefa` no computador) e abre o `InvitesDialog`.
+- **Largura de formulários e Perfil:** use a classe `.narrow` (`max-width: 44rem`) em `src/app/(app)/layout.module.css` para impedir que campos de texto estiquem além da largura confortável em telas grandes.
+- **Telas de autenticação (`(auth)`):** mantêm o layout limpo sem borda no celular e ganham card (`--bgColor-muted` + `--borderColor-default`) centralizado a partir de `48rem`.
+
 ## Como aplicar no código
 
 1. **Tema raiz (`src/app/layout.jsx` e `src/app/globals.css`):**

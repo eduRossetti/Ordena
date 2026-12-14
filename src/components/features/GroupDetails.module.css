@@ -6,10 +6,23 @@
   padding-top: var(--base-size-16);
 }
 
+.infoBlock {
+  min-width: 0;
+}
+
 .members {
   display: flex;
   flex-direction: column;
   gap: var(--base-size-12);
+  min-width: 0;
+}
+
+.invitesBlock {
+  min-width: 0;
+}
+
+.actionsBlock {
+  min-width: 0;
 }
 
 .list {
@@ -70,4 +83,84 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--base-size-4);
+}
+
+@media (min-width: 48rem) {
+  .container {
+    padding-top: var(--base-size-24);
+  }
+}
+
+/*
+ * Desktop: grid de 2 colunas sem mudar a ordem do DOM (que é a do celular).
+ * A última linha é `1fr`: o bloco que atravessa até ela cresce só ali, sem abrir
+ * espaço entre os blocos da outra coluna.
+ */
+@media (min-width: 64rem) {
+  .container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--base-size-48);
+    row-gap: var(--base-size-24);
+  }
+
+  /* Divisória vertical da coluna lateral, contínua entre as linhas. */
+  .container::before {
+    content: '';
+    grid-column: 2;
+    grid-row: 1 / -1;
+    justify-self: start;
+    width: 1px;
+    margin-left: calc(-1 * var(--base-size-24));
+    background: var(--borderColor-default);
+  }
+
+  .infoBlock,
+  .members,
+  .invitesBlock,
+  .actionsBlock {
+    align-self: start;
+  }
+
+  /* Sem convites: membros à esquerda; informações e ações do grupo à direita. */
+  .members {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .infoBlock {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .actionsBlock {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  /* Com convites: informações e membros à esquerda; convites e ações à direita. */
+  .withInvites {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .withInvites .infoBlock {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .withInvites .members {
+    grid-column: 1;
+    grid-row: 2 / -1;
+  }
+
+  .withInvites .invitesBlock {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .withInvites .actionsBlock {
+    grid-column: 2;
+    grid-row: 3;
+  }
 }

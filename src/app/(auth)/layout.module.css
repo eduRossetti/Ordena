@@ -13,6 +13,10 @@
   margin-bottom: var(--base-size-32);
 }
 
+.surface {
+  width: 100%;
+}
+
 .icon {
   border-radius: var(--borderRadius-medium);
 }
@@ -21,4 +25,23 @@
   margin-top: var(--base-size-4);
   margin-bottom: var(--base-size-24);
   color: var(--fgColor-muted);
+}
+
+@media (min-width: 48rem) {
+  .main {
+    max-width: 26rem;
+    padding: var(--base-size-40) var(--base-size-24);
+  }
+
+  .brand {
+    justify-content: center;
+    margin-bottom: var(--base-size-24);
+  }
+
+  .surface {
+    padding: var(--base-size-24);
+    border: 1px solid var(--borderColor-default);
+    border-radius: var(--borderRadius-medium);
+    background: var(--bgColor-muted);
+  }
 }

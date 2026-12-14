@@ -37,3 +37,13 @@
   width: 100%;
   max-width: 18rem;
 }
+
+@media (min-width: 48rem) {
+  .copy {
+    max-width: 26rem;
+  }
+
+  .actions {
+    max-width: 22rem;
+  }
+}

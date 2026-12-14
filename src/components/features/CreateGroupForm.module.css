@@ -1,8 +1,28 @@
 .actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-8);
   margin-top: var(--base-size-8);
 }
 
 .actionButton {
   /* Alvo de toque de 44px (o `large` do Primer tem 40px). */
   --control-large-size: 2.75rem;
+}
+
+/* Classe repetida: vence a regra do Primer (`.prc-Button-ButtonBase`), que tem a mesma especificidade. */
+.actionButton.actionButton {
+  width: 100%;
+}
+
+@media (min-width: 48rem) {
+  .actions {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--base-size-12);
+  }
+
+  .actionButton.actionButton {
+    width: auto;
+  }
 }

@@ -11,7 +11,7 @@ export default function AuthLayout({ children }) {
           Ordena
         </Heading>
       </Stack>
-      {children}
+      <div className={styles.surface}>{children}</div>
     </main>
   );
 }
