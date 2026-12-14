@@ -65,6 +65,8 @@ export default function ChangePasswordForm({ onSessionExpired, onPendingChange }
 
     // 401 que persistiu após a renovação: a sessão acabou.
     if (result.status === 401) {
+      pendingRef.current = false;
+      setPending(false);
       onSessionExpired?.();
       return;
     }

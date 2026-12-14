@@ -14,13 +14,13 @@ function initials(name) {
 function Row({ icon: Icon, label, children }) {
   return (
     <div className={styles.row}>
-      <span className={styles.icon} aria-hidden="true">
-        <Icon size={16} />
-      </span>
-      <div className={styles.content}>
-        <dt className={styles.label}>{label}</dt>
-        <dd className={styles.value}>{children}</dd>
-      </div>
+      <dt className={styles.label}>
+        <span className={styles.icon} aria-hidden="true">
+          <Icon size={16} />
+        </span>
+        {label}
+      </dt>
+      <dd className={styles.value}>{children}</dd>
     </div>
   );
 }

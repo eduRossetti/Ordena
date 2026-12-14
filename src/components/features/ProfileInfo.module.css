@@ -56,8 +56,8 @@
 
 .row {
   display: flex;
-  align-items: flex-start;
-  gap: var(--base-size-12);
+  flex-direction: column;
+  gap: var(--base-size-2);
   padding: var(--base-size-12) var(--base-size-16);
 }
 
@@ -67,24 +67,20 @@
 
 .icon {
   display: flex;
-  margin-top: var(--base-size-2);
-  color: var(--fgColor-muted);
-}
-
-.content {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--base-size-2);
 }
 
 .label {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-8);
   color: var(--fgColor-muted);
   font-size: var(--base-text-size-sm);
 }
 
 .value {
+  /* Alinha o valor ao texto do rótulo: ícone (16px) + espaço (8px). */
   margin: 0;
+  padding-left: var(--base-size-24);
   color: var(--fgColor-default);
   word-break: break-word;
   overflow-wrap: anywhere;
