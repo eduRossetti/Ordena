@@ -1,7 +1,7 @@
 'use client';
 
-import { Button, Heading, Stack } from '@primer/react';
-import { useId, useRef, useState } from 'react';
+import { Button, Stack } from '@primer/react';
+import { useEffect, useRef, useState } from 'react';
 import PasswordField from '@/components/ui/PasswordField';
 import StatusBanner from '@/components/ui/StatusBanner';
 import { apiFetch } from '@/lib/api';
@@ -11,8 +11,7 @@ import styles from './ChangePasswordForm.module.css';
 const FIELDS = ['currentPassword', 'newPassword', 'confirmPassword'];
 const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
-export default function ChangePasswordForm({ onSessionExpired }) {
-  const titleId = useId();
+export default function ChangePasswordForm({ onSessionExpired, onPendingChange }) {
   const [values, setValues] = useState(EMPTY);
   const [fieldErrors, setFieldErrors] = useState({});
   const [apiError, setApiError] = useState(null);
@@ -21,6 +20,10 @@ export default function ChangePasswordForm({ onSessionExpired }) {
   const pendingRef = useRef(false);
   const formRef = useRef(null);
   const bannerRef = useRef(null);
+
+  useEffect(() => {
+    onPendingChange?.(pending);
+  }, [pending, onPendingChange]);
 
   function focusField(name) {
     formRef.current?.elements.namedItem(name)?.focus();
@@ -80,12 +83,8 @@ export default function ChangePasswordForm({ onSessionExpired }) {
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} noValidate aria-labelledby={titleId}>
+    <form ref={formRef} onSubmit={handleSubmit} noValidate aria-label="Trocar senha">
       <Stack gap="normal">
-        <Heading as="h2" variant="small" id={titleId}>
-          Trocar senha
-        </Heading>
-
         {apiError ? (
           <StatusBanner ref={bannerRef} variant="critical" title={apiError.message}>
             {apiError.action}
