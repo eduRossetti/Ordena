@@ -6,28 +6,6 @@
   padding-top: var(--base-size-16);
 }
 
-.card {
-  min-width: 0;
-  padding: var(--base-size-16);
-  border: 1px solid var(--borderColor-default);
-  border-radius: var(--borderRadius-medium);
-  background: var(--bgColor-muted);
-}
-
-.name,
-.description {
-  word-break: break-word;
-  overflow-wrap: anywhere;
-}
-
-.description {
-  white-space: pre-wrap;
-}
-
-.muted {
-  color: var(--fgColor-muted);
-}
-
 .members {
   display: flex;
   flex-direction: column;

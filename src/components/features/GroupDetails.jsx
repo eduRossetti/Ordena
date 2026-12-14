@@ -1,8 +1,9 @@
 'use client';
 
-import { Heading, Label, Stack, Text } from '@primer/react';
+import { Heading, Label } from '@primer/react';
 import { useEffect, useRef, useState } from 'react';
 import GroupActions from '@/components/features/GroupActions';
+import GroupInfo from '@/components/features/GroupInfo';
 import GroupInvites from '@/components/features/GroupInvites';
 import MemberActions from '@/components/features/MemberActions';
 import ErrorState from '@/components/ui/ErrorState';
@@ -61,20 +62,7 @@ export default function GroupDetails({ groupId, userId }) {
 
   return (
     <div className={styles.container}>
-      <Stack gap="condensed" className={styles.card}>
-        <Heading as="h2" variant="small" className={styles.name}>
-          {group.group.name}
-        </Heading>
-        {group.group.description ? (
-          <Text as="p" className={styles.description}>
-            {group.group.description}
-          </Text>
-        ) : (
-          <Text as="p" className={styles.muted}>
-            Este grupo não tem descrição.
-          </Text>
-        )}
-      </Stack>
+      <GroupInfo group={group.group} memberCount={sortedMembers.length} />
 
       <section aria-labelledby="group-members-title" className={styles.members}>
         <Heading as="h2" variant="small" id="group-members-title">
