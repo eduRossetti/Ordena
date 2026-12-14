@@ -43,7 +43,7 @@
   gap: var(--base-size-8);
 }
 
-.assignees {
+.metaRow {
   display: flex;
   align-items: center;
   gap: var(--base-size-6);
@@ -53,11 +53,11 @@
   line-height: var(--base-text-lineHeight-tight);
 }
 
-.assigneeIcon {
+.metaIcon {
   flex-shrink: 0;
 }
 
-.assigneeText {
+.metaText {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

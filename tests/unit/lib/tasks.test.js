@@ -28,6 +28,7 @@ describe('rótulos e variantes de status e prioridade', () => {
     expect(STATUS_FILTER_OPTIONS).toEqual([
       { value: 'TODO', label: 'A fazer' },
       { value: 'DONE', label: 'Feitas' },
+      { value: 'RECURRING', label: 'Recorrentes' },
     ]);
   });
 
@@ -46,7 +47,7 @@ describe('rótulos e variantes de status e prioridade', () => {
 });
 
 describe('parseStatusFilter', () => {
-  test.each(['TODO', 'DONE'])('aceita status válido %p', (status) => {
+  test.each(['TODO', 'DONE', 'RECURRING'])('aceita filtro válido %p', (status) => {
     expect(parseStatusFilter(status)).toBe(status);
   });
 
@@ -206,7 +207,29 @@ describe('taskToFormValues', () => {
       description: 'Moído na hora',
       priority: 'HIGH',
       dueDate: '2026-12-05',
+      repeat: false,
+      recurrenceDays: [],
       assigneeIds: ['u1', 'u2'],
+    });
+  });
+
+  test('converte tarefa recorrente com repeat=true e dias ordenados', () => {
+    expect(
+      taskToFormValues({
+        title: 'Regar plantas',
+        priority: 'LOW',
+        dueDate: null,
+        recurrenceDays: ['FRI', 'MON', 'MON'],
+        assignees: [],
+      }),
+    ).toEqual({
+      title: 'Regar plantas',
+      description: '',
+      priority: 'LOW',
+      dueDate: '',
+      repeat: true,
+      recurrenceDays: ['MON', 'FRI'],
+      assigneeIds: [],
     });
   });
 
@@ -224,6 +247,8 @@ describe('taskToFormValues', () => {
       description: '',
       priority: 'LOW',
       dueDate: '',
+      repeat: false,
+      recurrenceDays: [],
       assigneeIds: [],
     });
 
@@ -232,6 +257,8 @@ describe('taskToFormValues', () => {
       description: '',
       priority: 'MEDIUM',
       dueDate: '',
+      repeat: false,
+      recurrenceDays: [],
       assigneeIds: [],
     });
   });

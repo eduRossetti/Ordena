@@ -40,6 +40,8 @@ describe('GET /api/v1/groups/[groupId]/tasks/[taskId]', () => {
       status: 'TODO',
       priority: 'MEDIUM',
       dueDate: null,
+      recurrenceDays: [],
+      occursToday: null,
       createdBy: null,
       assignees: [
         {

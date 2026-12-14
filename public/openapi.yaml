@@ -683,13 +683,21 @@ paths:
     get:
       tags: [Tarefas]
       summary: Listar tarefas do grupo
-      description: Qualquer membro. Da mais nova para a mais antiga.
+      description: |
+        Qualquer membro. Da mais nova para a mais antiga. Tarefas recorrentes só aparecem nos dias
+        em que ocorrem (`America/Sao_Paulo`), exceto quando `recurring=true` é informado.
       parameters:
         - name: status
           in: query
-          description: Filtra pelo status. Sem o parâmetro, devolve todas.
+          description: Filtra pelo status (na recorrente, o status da ocorrência de hoje).
           schema:
             $ref: '#/components/schemas/TaskStatus'
+        - name: recurring
+          in: query
+          description: Se `true`, lista todas as tarefas recorrentes do grupo (qualquer dia).
+          schema:
+            type: string
+            enum: ['true']
       responses:
         '200':
           description: Tarefas do grupo (pode ser vazia).
@@ -712,7 +720,8 @@ paths:
       summary: Criar tarefa
       description: |
         Qualquer membro. Os `assigneeIds` precisam ser membros do grupo. Criada como `DONE`, já
-        nasce com `completedAt`.
+        nasce com `completedAt`. Tarefa recorrente (`recurrenceDays` não vazio) não aceita `dueDate`
+        nem `status` na criação.
       requestBody:
         required: true
         content:
@@ -761,8 +770,10 @@ paths:
       summary: Editar tarefa ou mudar o status
       description: |
         Informe ao menos um campo. Qualquer membro muda **só o `status`**; para editar os demais
-        campos é preciso ser o autor da tarefa, `ADMIN` ou `OWNER`. Ir para `DONE` preenche
-        `completedAt`; sair de `DONE` limpa. `assigneeIds` substitui a lista inteira.
+        campos (inclusive `recurrenceDays`) é preciso ser o autor da tarefa, `ADMIN` ou `OWNER`. Em
+        tarefas comuns, ir para `DONE` preenche `completedAt` e sair de `DONE` limpa. Em tarefas
+        recorrentes, `status` altera apenas a conclusão de hoje (`America/Sao_Paulo`) e retorna `409`
+        se a tarefa não acontece hoje. `assigneeIds` substitui a lista inteira.
       requestBody:
         required: true
         content:
@@ -784,6 +795,17 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/TaskNotFoundError'
+        '409':
+          description: Tentativa de concluir ou reabrir tarefa recorrente fora dos dias marcados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                name: ConflictError
+                message: Esta tarefa não acontece hoje.
+                action: Ela pode ser concluída nos dias em que se repete.
+                statusCode: 409
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -961,6 +983,9 @@ components:
     Priority:
       type: string
       enum: [LOW, MEDIUM, HIGH]
+    Weekday:
+      type: string
+      enum: [MON, TUE, WED, THU, FRI, SAT, SUN]
 
     UserSummary:
       type: object
@@ -1277,6 +1302,8 @@ components:
           status,
           priority,
           dueDate,
+          recurrenceDays,
+          occursToday,
           createdBy,
           assignees,
           completedAt,
@@ -1302,6 +1329,14 @@ components:
         dueDate:
           type: [string, 'null']
           format: date-time
+        recurrenceDays:
+          type: array
+          items:
+            $ref: '#/components/schemas/Weekday'
+          description: Dias da semana em que a tarefa se repete (`[]` em tarefa comum).
+        occursToday:
+          type: [boolean, 'null']
+          description: '`null` em tarefa comum; em recorrente, se hoje (`America/Sao_Paulo`) é um dos dias.'
         createdBy:
           description: Autor; `null` se a conta foi excluída (a tarefa permanece).
           oneOf:
@@ -1344,6 +1379,11 @@ components:
           type: [string, 'null']
           format: date-time
           description: 'Qualquer data reconhecida pelo `Date.parse` (ex.: `2026-12-31` ou ISO 8601).'
+        recurrenceDays:
+          type: array
+          items:
+            $ref: '#/components/schemas/Weekday'
+          description: Dias da semana de repetição (ordenados de segunda a domingo; repetidos são ignorados).
         assigneeIds:
           type: array
           items:
@@ -1369,6 +1409,11 @@ components:
         dueDate:
           type: [string, 'null']
           format: date-time
+        recurrenceDays:
+          type: array
+          items:
+            $ref: '#/components/schemas/Weekday'
+          description: Dias da semana de repetição (`[]` converte para tarefa comum).
         assigneeIds:
           type: array
           items:

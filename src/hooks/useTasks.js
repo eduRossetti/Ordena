@@ -7,6 +7,8 @@ import { reuseLoadedTasks } from '@/lib/tasks';
 
 /**
  * Tarefas do grupo (`GET /groups/:groupId/tasks[?status=]`).
+ * `status`: `TODO`, `DONE` ou `RECURRING` ("Recorrentes"), que vira `?recurring=true` na API
+ * (todas as recorrentes do grupo, em qualquer dia; a API não aceita `status=RECURRING`).
  * Devolve `{ status: 'loading' | 'ready' | 'error', tasks, error, refreshing, reload }`.
  * Enquanto busca de novo, mantém a lista anterior só se ela serve ao novo filtro
  * (`refreshing: true`); senão volta para 'loading', e um erro antigo também não fica na tela.
@@ -33,7 +35,12 @@ export function useTasks(groupId, { status = null } = {}) {
     if (!groupId || !requestKey) return undefined;
 
     const controller = new AbortController();
-    const query = status ? `?status=${encodeURIComponent(status)}` : '';
+    const query =
+      status === 'RECURRING'
+        ? '?recurring=true'
+        : status
+          ? `?status=${encodeURIComponent(status)}`
+          : '';
 
     apiFetch(`/groups/${groupId}/tasks${query}`, { signal: controller.signal })
       .then((result) => {

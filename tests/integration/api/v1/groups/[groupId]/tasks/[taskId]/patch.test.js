@@ -1,4 +1,6 @@
 import { PATCH } from '@/app/api/v1/groups/[groupId]/tasks/[taskId]/route';
+import { prisma } from 'infra/database';
+import { WEEKDAYS, today } from '@/lib/recurrence';
 import orchestrator from '../../../../../../../orchestrator';
 
 beforeEach(async () => {
@@ -234,6 +236,251 @@ describe('PATCH /api/v1/groups/[groupId]/tasks/[taskId]', () => {
 
     const response = await patchTask(group.id, task.id, {}, cookie);
     expect(response.status).toBe(400);
+  });
+
+  test('conclui e reabre ocorrência de hoje de tarefa recorrente sem duplicar linha em task_completions', async () => {
+    const owner = await orchestrator.createUser();
+    const member = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    await orchestrator.addMember(group, member, 'MEMBER');
+
+    const currentWeekday = today().weekday;
+    const task = await orchestrator.createTask(group, owner, {
+      title: 'Beber água',
+      recurrenceDays: [currentWeekday],
+    });
+
+    const { cookie } = await orchestrator.createSession(member);
+
+    const toDone = await patchTask(group.id, task.id, { status: 'DONE' }, cookie);
+    expect(toDone.status).toBe(200);
+    const doneBody = await toDone.json();
+    expect(doneBody).toMatchObject({
+      id: task.id,
+      status: 'DONE',
+      recurrenceDays: [currentWeekday],
+      occursToday: true,
+      completedAt: expect.any(String),
+    });
+
+    // Segunda chamada idempotente não cria segunda linha e mantém completedAt
+    const stayDone = await patchTask(group.id, task.id, { status: 'DONE' }, cookie);
+    expect(stayDone.status).toBe(200);
+    expect((await stayDone.json()).completedAt).toBe(doneBody.completedAt);
+
+    const completionsCount = await prisma.taskCompletion.count({ where: { taskId: task.id } });
+    expect(completionsCount).toBe(1);
+
+    // Coluna tasks.status permanece TODO e tasks.completedAt permanece null
+    const rawTask = await prisma.task.findUnique({ where: { id: task.id } });
+    expect(rawTask.status).toBe('TODO');
+    expect(rawTask.completedAt).toBeNull();
+
+    // Reabrir remove a conclusão de hoje
+    const toTodo = await patchTask(group.id, task.id, { status: 'TODO' }, cookie);
+    expect(toTodo.status).toBe(200);
+    expect(await toTodo.json()).toMatchObject({
+      status: 'TODO',
+      completedAt: null,
+      occursToday: true,
+    });
+    expect(await prisma.taskCompletion.count({ where: { taskId: task.id } })).toBe(0);
+  });
+
+  test('retorna 409 ao tentar concluir ou reabrir tarefa recorrente fora dos dias marcados', async () => {
+    const owner = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    const otherDay = WEEKDAYS.find((day) => day !== today().weekday);
+    const task = await orchestrator.createTask(group, owner, {
+      title: 'Outro dia',
+      recurrenceDays: [otherDay],
+    });
+    const { cookie } = await orchestrator.createSession(owner);
+
+    const response = await patchTask(group.id, task.id, { status: 'DONE' }, cookie);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      name: 'ConflictError',
+      message: 'Esta tarefa não acontece hoje.',
+      action: 'Ela pode ser concluída nos dias em que se repete.',
+      statusCode: 409,
+    });
+  });
+
+  test('retorna 403 quando MEMBER não autor tenta alterar recurrenceDays, mas permite concluir', async () => {
+    const owner = await orchestrator.createUser();
+    const member = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    await orchestrator.addMember(group, member, 'MEMBER');
+
+    const currentWeekday = today().weekday;
+    const task = await orchestrator.createTask(group, owner, {
+      title: 'Recorrente do owner',
+      recurrenceDays: [currentWeekday],
+    });
+    const { cookie } = await orchestrator.createSession(member);
+
+    const editDays = await patchTask(group.id, task.id, { recurrenceDays: ['MON', 'FRI'] }, cookie);
+    expect(editDays.status).toBe(403);
+    expect((await editDays.json()).message).toBe('Você só pode editar as tarefas que criou.');
+
+    const complete = await patchTask(group.id, task.id, { status: 'DONE' }, cookie);
+    expect(complete.status).toBe(200);
+    expect((await complete.json()).status).toBe('DONE');
+  });
+
+  test('converte tarefa comum em recorrente e vice-versa, validando conflito com dueDate no estado final', async () => {
+    const owner = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    const currentWeekday = today().weekday;
+    const task = await orchestrator.createTask(group, owner, {
+      title: 'Comum feita',
+      status: 'DONE',
+      completedAt: new Date('2026-12-01T12:00:00.000Z'),
+      dueDate: new Date('2026-12-20T00:00:00.000Z'),
+    });
+    const { cookie } = await orchestrator.createSession(owner);
+
+    // Tentar ligar recorrência mantendo dueDate -> 400
+    const conflictDueDate = await patchTask(
+      group.id,
+      task.id,
+      { recurrenceDays: [currentWeekday] },
+      cookie,
+    );
+    expect(conflictDueDate.status).toBe(400);
+    expect(await conflictDueDate.json()).toMatchObject({
+      name: 'ValidationError',
+      message: 'Tarefa recorrente não tem data de entrega.',
+      action: 'Remova a data ou desmarque a repetição.',
+      statusCode: 400,
+    });
+
+    // Limpar dueDate junto ao ligar recorrência -> vira recorrente TODO sem completedAt
+    const toRecurring = await patchTask(
+      group.id,
+      task.id,
+      { recurrenceDays: [currentWeekday], dueDate: null },
+      cookie,
+    );
+    expect(toRecurring.status).toBe(200);
+    expect(await toRecurring.json()).toMatchObject({
+      status: 'TODO',
+      completedAt: null,
+      dueDate: null,
+      recurrenceDays: [currentWeekday],
+      occursToday: true,
+    });
+
+    // Concluir hoje e semear uma conclusão antiga para gerar histórico
+    await patchTask(group.id, task.id, { status: 'DONE' }, cookie);
+    await prisma.taskCompletion.create({
+      data: { taskId: task.id, date: new Date('2026-01-05T00:00:00.000Z') },
+    });
+    expect(await prisma.taskCompletion.count({ where: { taskId: task.id } })).toBe(2);
+
+    // Tentar colocar dueDate em tarefa recorrente -> 400
+    const addDueDate = await patchTask(group.id, task.id, { dueDate: '2026-12-25' }, cookie);
+    expect(addDueDate.status).toBe(400);
+
+    // Desligar recorrência -> volta a comum TODO, apaga só a conclusão de hoje e preserva o histórico
+    const toCommon = await patchTask(group.id, task.id, { recurrenceDays: [] }, cookie);
+    expect(toCommon.status).toBe(200);
+    expect(await toCommon.json()).toMatchObject({
+      status: 'TODO',
+      completedAt: null,
+      recurrenceDays: [],
+      occursToday: null,
+    });
+    const remaining = await prisma.taskCompletion.findMany({ where: { taskId: task.id } });
+    expect(remaining.map((item) => item.date.toISOString())).toEqual(['2026-01-05T00:00:00.000Z']);
+
+    // Religar no mesmo dia não ressuscita a conclusão de hoje
+    const backToRecurring = await patchTask(
+      group.id,
+      task.id,
+      { recurrenceDays: [currentWeekday] },
+      cookie,
+    );
+    expect(await backToRecurring.json()).toMatchObject({ status: 'TODO', completedAt: null });
+  });
+
+  test('tirar hoje dos dias apaga a conclusão de hoje; recolocar hoje volta como TODO', async () => {
+    const owner = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    const currentWeekday = today().weekday;
+    const otherDay = WEEKDAYS.find((day) => day !== currentWeekday);
+    const task = await orchestrator.createTask(group, owner, {
+      title: 'Troca de dias',
+      recurrenceDays: [currentWeekday],
+    });
+    const { cookie } = await orchestrator.createSession(owner);
+
+    const done = await patchTask(group.id, task.id, { status: 'DONE' }, cookie);
+    expect((await done.json()).status).toBe('DONE');
+
+    const withoutToday = await patchTask(group.id, task.id, { recurrenceDays: [otherDay] }, cookie);
+    expect(withoutToday.status).toBe(200);
+    expect(await prisma.taskCompletion.count({ where: { taskId: task.id } })).toBe(0);
+
+    const withToday = await patchTask(
+      group.id,
+      task.id,
+      { recurrenceDays: [currentWeekday, otherDay] },
+      cookie,
+    );
+    expect(withToday.status).toBe(200);
+    expect(await withToday.json()).toMatchObject({
+      status: 'TODO',
+      completedAt: null,
+      occursToday: true,
+    });
+  });
+
+  test('concluir hoje ao mesmo tempo por duas pessoas não falha nem duplica', async () => {
+    const owner = await orchestrator.createUser();
+    const member = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    await orchestrator.addMember(group, member, 'MEMBER');
+    const task = await orchestrator.createTask(group, owner, {
+      title: 'Concorrente',
+      recurrenceDays: [today().weekday],
+    });
+    const { cookie: ownerCookie } = await orchestrator.createSession(owner);
+    const { cookie: memberCookie } = await orchestrator.createSession(member);
+
+    const responses = await Promise.all([
+      patchTask(group.id, task.id, { status: 'DONE' }, ownerCookie),
+      patchTask(group.id, task.id, { status: 'DONE' }, memberCookie),
+    ]);
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect(await prisma.taskCompletion.count({ where: { taskId: task.id } })).toBe(1);
+  });
+
+  test('aplica recurrenceDays antes de avaliar status quando ambos vêm no mesmo PATCH', async () => {
+    const owner = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    const currentWeekday = today().weekday;
+    const otherDay = WEEKDAYS.find((day) => day !== currentWeekday);
+    const task = await orchestrator.createTask(group, owner, {
+      title: 'Ajuste combinado',
+      recurrenceDays: [otherDay],
+    });
+    const { cookie } = await orchestrator.createSession(owner);
+
+    const response = await patchTask(
+      group.id,
+      task.id,
+      { recurrenceDays: [currentWeekday], status: 'DONE' },
+      cookie,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      recurrenceDays: [currentWeekday],
+      occursToday: true,
+      status: 'DONE',
+      completedAt: expect.any(String),
+    });
   });
 
   test('retorna 404 para tarefa inexistente ou não membro', async () => {

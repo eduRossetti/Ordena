@@ -6,7 +6,7 @@ let counter = 0;
 
 async function clearDatabase() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE task_assignees, tasks, group_invites, group_members, groups, sessions, users CASCADE',
+    'TRUNCATE TABLE task_completions, task_assignees, tasks, group_invites, group_members, groups, sessions, users CASCADE',
   );
 }
 

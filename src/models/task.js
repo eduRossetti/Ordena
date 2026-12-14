@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { prisma } from 'infra/database';
-import { ForbiddenError, NotFoundError, ValidationError } from 'infra/errors';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from 'infra/errors';
+import { WEEKDAYS, sortWeekdays, today } from '@/lib/recurrence';
 import { findMembership, isValidUuid } from '@/models/group';
 
 const userSummarySelect = {
@@ -9,36 +10,56 @@ const userSummarySelect = {
   name: true,
 };
 
-const taskSelect = {
-  id: true,
-  groupId: true,
-  title: true,
-  description: true,
-  status: true,
-  priority: true,
-  dueDate: true,
-  completedAt: true,
-  createdAt: true,
-  updatedAt: true,
-  createdBy: { select: userSummarySelect },
-  assignees: {
-    select: {
-      assignedAt: true,
-      user: { select: userSummarySelect },
-    },
-    orderBy: { assignedAt: 'asc' },
-  },
-};
+function toUtcDate(dateString) {
+  return new Date(`${dateString}T00:00:00.000Z`);
+}
 
-function formatTask(task) {
+function taskSelect(currentToday) {
+  return {
+    id: true,
+    groupId: true,
+    title: true,
+    description: true,
+    status: true,
+    priority: true,
+    dueDate: true,
+    recurrenceDays: true,
+    completedAt: true,
+    createdAt: true,
+    updatedAt: true,
+    createdBy: { select: userSummarySelect },
+    assignees: {
+      select: {
+        assignedAt: true,
+        user: { select: userSummarySelect },
+      },
+      orderBy: { assignedAt: 'asc' },
+    },
+    completions: {
+      where: { date: toUtcDate(currentToday.date) },
+      select: { completedAt: true },
+    },
+  };
+}
+
+// Na tarefa recorrente, `tasks.status` e `tasks.completedAt` ficam sempre TODO/null;
+// o estado real da ocorrência de hoje vem de `task_completions`.
+function formatTask(task, currentToday) {
+  const recurrenceDays = sortWeekdays(task.recurrenceDays);
+  const isRecurring = recurrenceDays.length > 0;
+  const occursToday = isRecurring ? recurrenceDays.includes(currentToday.weekday) : null;
+  const todayCompletion = isRecurring && occursToday ? (task.completions?.[0] ?? null) : null;
+
   return {
     id: task.id,
     groupId: task.groupId,
     title: task.title,
     description: task.description,
-    status: task.status,
+    status: isRecurring ? (todayCompletion ? 'DONE' : 'TODO') : task.status,
     priority: task.priority,
     dueDate: task.dueDate,
+    recurrenceDays,
+    occursToday,
     createdBy: task.createdBy,
     assignees: task.assignees.map((assignee) => ({
       userId: assignee.user.id,
@@ -46,7 +67,7 @@ function formatTask(task) {
       name: assignee.user.name,
       assignedAt: assignee.assignedAt,
     })),
-    completedAt: task.completedAt,
+    completedAt: isRecurring ? (todayCompletion?.completedAt ?? null) : task.completedAt,
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
   };
@@ -59,6 +80,16 @@ const statusSchema = z.enum(['TODO', 'DONE'], {
 const prioritySchema = z.enum(['LOW', 'MEDIUM', 'HIGH'], {
   error: 'Informe uma prioridade válida (LOW, MEDIUM ou HIGH).',
 });
+
+const weekdaySchema = z.enum(WEEKDAYS, {
+  error: 'Informe dias da semana válidos (MON, TUE, WED, THU, FRI, SAT ou SUN).',
+});
+
+const recurrenceDaysSchema = z
+  .array(weekdaySchema, {
+    error: 'Informe dias da semana válidos (MON, TUE, WED, THU, FRI, SAT ou SUN).',
+  })
+  .transform((days) => sortWeekdays(days));
 
 const titleSchema = z
   .string({ error: 'Informe o título da tarefa.' })
@@ -96,6 +127,7 @@ const createSchema = z.object({
   status: statusSchema.optional(),
   priority: prioritySchema.optional(),
   dueDate: dueDateSchema,
+  recurrenceDays: recurrenceDaysSchema.optional(),
   assigneeIds: assigneeIdsSchema.optional(),
 });
 
@@ -106,6 +138,7 @@ const updateSchema = z
     status: statusSchema.optional(),
     priority: prioritySchema.optional(),
     dueDate: dueDateSchema,
+    recurrenceDays: recurrenceDaysSchema.optional(),
     assigneeIds: assigneeIdsSchema.optional(),
   })
   .refine(
@@ -115,6 +148,7 @@ const updateSchema = z
       data.status !== undefined ||
       data.priority !== undefined ||
       data.dueDate !== undefined ||
+      data.recurrenceDays !== undefined ||
       data.assigneeIds !== undefined,
     { message: 'Informe ao menos um campo para atualizar.' },
   );
@@ -123,6 +157,13 @@ function taskNotFoundError() {
   return new NotFoundError({
     message: 'Tarefa não encontrada.',
     action: 'Ela pode ter sido apagada ou não ser do seu grupo. Volte para a lista de tarefas.',
+  });
+}
+
+function recurringDueDateError() {
+  return new ValidationError({
+    message: 'Tarefa recorrente não tem data de entrega.',
+    action: 'Remova a data ou desmarque a repetição.',
   });
 }
 
@@ -144,21 +185,60 @@ async function assertAssigneesAreMembers(tx, groupId, assigneeIds) {
   }
 }
 
-async function findAllByGroupId(user, groupId, { status } = {}) {
+async function setTodayCompletion(tx, taskId, user, currentToday, status) {
+  const date = toUtcDate(currentToday.date);
+  if (status === 'DONE') {
+    await tx.taskCompletion.upsert({
+      where: { taskId_date: { taskId, date } },
+      create: { taskId, date, completedById: user.id },
+      update: {},
+    });
+  } else {
+    await tx.taskCompletion.deleteMany({ where: { taskId, date } });
+  }
+}
+
+async function findAllByGroupId(user, groupId, { status, recurring } = {}) {
   await findMembership(user, groupId);
 
   const parsedStatus = status ? statusSchema.parse(status) : undefined;
 
+  if (recurring !== undefined && recurring !== 'true') {
+    throw new ValidationError({
+      message: 'Informe um valor válido para o filtro recurring (true).',
+      action: 'Use recurring=true ou remova o parâmetro.',
+    });
+  }
+
+  const onlyRecurring = recurring === 'true';
+  const currentToday = today();
+
+  const where = onlyRecurring
+    ? {
+        groupId,
+        recurrenceDays: { isEmpty: false },
+      }
+    : {
+        groupId,
+        OR: [
+          {
+            recurrenceDays: { isEmpty: true },
+            ...(parsedStatus ? { status: parsedStatus } : {}),
+          },
+          {
+            recurrenceDays: { has: currentToday.weekday },
+          },
+        ],
+      };
+
   const tasks = await prisma.task.findMany({
-    where: {
-      groupId,
-      ...(parsedStatus ? { status: parsedStatus } : {}),
-    },
-    select: taskSelect,
+    where,
+    select: taskSelect(currentToday),
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });
 
-  return tasks.map(formatTask);
+  const formatted = tasks.map((item) => formatTask(item, currentToday));
+  return parsedStatus ? formatted.filter((item) => item.status === parsedStatus) : formatted;
 }
 
 async function create(user, groupId, input) {
@@ -166,9 +246,24 @@ async function create(user, groupId, input) {
     await findMembership(user, groupId, tx);
 
     const data = createSchema.parse(input);
+    const recurrenceDays = data.recurrenceDays ?? [];
+    const isRecurring = recurrenceDays.length > 0;
+
+    if (isRecurring && data.dueDate) {
+      throw recurringDueDateError();
+    }
+
+    if (isRecurring && data.status !== undefined) {
+      throw new ValidationError({
+        message: 'Crie a tarefa recorrente e marque como feita depois.',
+        action: 'Remova o campo status ao criar uma tarefa recorrente.',
+      });
+    }
+
     const assigneeIds = data.assigneeIds ?? [];
     await assertAssigneesAreMembers(tx, groupId, assigneeIds);
 
+    const currentToday = today();
     const status = data.status ?? 'TODO';
     const created = await tx.task.create({
       data: {
@@ -178,6 +273,7 @@ async function create(user, groupId, input) {
         status,
         priority: data.priority ?? 'MEDIUM',
         dueDate: data.dueDate ?? null,
+        recurrenceDays,
         createdById: user.id,
         completedAt: status === 'DONE' ? new Date() : null,
         ...(assigneeIds.length > 0
@@ -188,10 +284,10 @@ async function create(user, groupId, input) {
             }
           : {}),
       },
-      select: taskSelect,
+      select: taskSelect(currentToday),
     });
 
-    return formatTask(created);
+    return formatTask(created, currentToday);
   });
 }
 
@@ -202,16 +298,17 @@ async function findOneById(user, groupId, taskId) {
     throw taskNotFoundError();
   }
 
+  const currentToday = today();
   const found = await prisma.task.findFirst({
     where: { id: taskId, groupId },
-    select: taskSelect,
+    select: taskSelect(currentToday),
   });
 
   if (!found) {
     throw taskNotFoundError();
   }
 
-  return formatTask(found);
+  return formatTask(found, currentToday);
 }
 
 async function update(user, groupId, taskId, input) {
@@ -224,7 +321,14 @@ async function update(user, groupId, taskId, input) {
 
     const found = await tx.task.findFirst({
       where: { id: taskId, groupId },
-      select: { id: true, status: true, completedAt: true, createdById: true },
+      select: {
+        id: true,
+        status: true,
+        completedAt: true,
+        dueDate: true,
+        recurrenceDays: true,
+        createdById: true,
+      },
     });
 
     if (!found) {
@@ -238,6 +342,7 @@ async function update(user, groupId, taskId, input) {
       data.description !== undefined ||
       data.priority !== undefined ||
       data.dueDate !== undefined ||
+      data.recurrenceDays !== undefined ||
       data.assigneeIds !== undefined;
 
     if (editsBeyondStatus && membership.role === 'MEMBER' && found.createdById !== user.id) {
@@ -251,12 +356,49 @@ async function update(user, groupId, taskId, input) {
       await assertAssigneesAreMembers(tx, groupId, data.assigneeIds);
     }
 
-    let completedAtUpdate = {};
-    if (data.status !== undefined) {
-      if (data.status === 'DONE' && found.status !== 'DONE') {
-        completedAtUpdate = { completedAt: new Date() };
-      } else if (data.status !== 'DONE' && found.status === 'DONE') {
-        completedAtUpdate = { completedAt: null };
+    const wasRecurring = found.recurrenceDays.length > 0;
+    const finalRecurrenceDays =
+      data.recurrenceDays !== undefined ? data.recurrenceDays : found.recurrenceDays;
+    const isRecurring = finalRecurrenceDays.length > 0;
+    const finalDueDate = data.dueDate !== undefined ? data.dueDate : found.dueDate;
+
+    if (isRecurring && finalDueDate !== null) {
+      throw recurringDueDateError();
+    }
+
+    const currentToday = today();
+    let statusUpdate = {};
+
+    if (isRecurring) {
+      if (data.status !== undefined) {
+        if (!finalRecurrenceDays.includes(currentToday.weekday)) {
+          throw new ConflictError({
+            message: 'Esta tarefa não acontece hoje.',
+            action: 'Ela pode ser concluída nos dias em que se repete.',
+          });
+        }
+        await setTodayCompletion(tx, found.id, user, currentToday, data.status);
+      }
+      if (!wasRecurring) {
+        statusUpdate = { status: 'TODO', completedAt: null };
+      }
+    }
+
+    // Hoje deixou de ser dia da tarefa (dias trocados ou recorrência desligada): a conclusão de
+    // hoje sai, senão voltaria como DONE se hoje fosse recolocado. Dias anteriores ficam no histórico.
+    const occurredToday = wasRecurring && found.recurrenceDays.includes(currentToday.weekday);
+    const occursToday = isRecurring && finalRecurrenceDays.includes(currentToday.weekday);
+    if (occurredToday && !occursToday) {
+      await setTodayCompletion(tx, found.id, user, currentToday, 'TODO');
+    }
+
+    if (!isRecurring && data.status !== undefined) {
+      const previousStatus = wasRecurring ? 'TODO' : found.status;
+      statusUpdate = { status: data.status };
+      if (data.status === 'DONE' && previousStatus !== 'DONE') {
+        statusUpdate.completedAt = new Date();
+      } else if (data.status !== 'DONE' && previousStatus === 'DONE') {
+        statusUpdate.completedAt = null;
       }
     }
 
@@ -274,15 +416,15 @@ async function update(user, groupId, taskId, input) {
       data: {
         ...(data.title !== undefined ? { title: data.title } : {}),
         ...(data.description !== undefined ? { description: data.description } : {}),
-        ...(data.status !== undefined ? { status: data.status } : {}),
         ...(data.priority !== undefined ? { priority: data.priority } : {}),
         ...(data.dueDate !== undefined ? { dueDate: data.dueDate } : {}),
-        ...completedAtUpdate,
+        ...(data.recurrenceDays !== undefined ? { recurrenceDays: data.recurrenceDays } : {}),
+        ...statusUpdate,
       },
-      select: taskSelect,
+      select: taskSelect(currentToday),
     });
 
-    return formatTask(updated);
+    return formatTask(updated, currentToday);
   });
 }
 

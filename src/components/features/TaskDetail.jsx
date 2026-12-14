@@ -10,6 +10,7 @@ import LoadingState from '@/components/ui/LoadingState';
 import StatusBanner from '@/components/ui/StatusBanner';
 import { useTask } from '@/hooks/useTask';
 import { useUser } from '@/hooks/useUser';
+import { formatRecurrence } from '@/lib/recurrence';
 import {
   PRIORITY_LABELS,
   PRIORITY_VARIANTS,
@@ -75,7 +76,17 @@ export default function TaskDetail({ groupId, taskId, user }) {
     return <ErrorState error={error} onRetry={reload} />;
   }
 
-  const statusLabel = STATUS_LABELS[task.status] ?? task.status;
+  const recurrenceLabel = formatRecurrence(task.recurrenceDays);
+  const isRecurring = Boolean(recurrenceLabel);
+  const notToday = isRecurring && task.occursToday === false;
+  const statusLabel = isRecurring
+    ? notToday
+      ? 'Hoje não'
+      : task.status === 'DONE'
+        ? 'Feita hoje'
+        : 'A fazer hoje'
+    : (STATUS_LABELS[task.status] ?? task.status);
+  const statusVariant = notToday ? 'secondary' : (STATUS_VARIANTS[task.status] ?? 'secondary');
   const priorityLabel = PRIORITY_LABELS[task.priority] ?? task.priority;
   const dueDate = formatDueDate(task.dueDate);
   const createdAt = formatDateTime(task.createdAt);
@@ -90,7 +101,7 @@ export default function TaskDetail({ groupId, taskId, user }) {
         </Heading>
 
         <div className={styles.labels}>
-          <Label variant={STATUS_VARIANTS[task.status] ?? 'secondary'}>{statusLabel}</Label>
+          <Label variant={statusVariant}>{statusLabel}</Label>
           <Label variant={PRIORITY_VARIANTS[task.priority] ?? 'secondary'}>
             Prioridade {priorityLabel.toLowerCase()}
           </Label>
@@ -106,12 +117,19 @@ export default function TaskDetail({ groupId, taskId, user }) {
       </section>
 
       <dl className={styles.meta}>
-        <div className={styles.metaRow}>
-          <dt className={styles.metaLabel}>Data de entrega</dt>
-          <dd className={styles.metaValue}>
-            {dueDate ?? <span className={styles.muted}>Sem data</span>}
-          </dd>
-        </div>
+        {isRecurring ? (
+          <div className={styles.metaRow}>
+            <dt className={styles.metaLabel}>Repete</dt>
+            <dd className={styles.metaValue}>{recurrenceLabel}</dd>
+          </div>
+        ) : (
+          <div className={styles.metaRow}>
+            <dt className={styles.metaLabel}>Data de entrega</dt>
+            <dd className={styles.metaValue}>
+              {dueDate ?? <span className={styles.muted}>Sem data</span>}
+            </dd>
+          </div>
+        )}
 
         <div className={styles.metaRow}>
           <dt className={styles.metaLabel}>Responsáveis</dt>
@@ -168,6 +186,7 @@ export default function TaskDetail({ groupId, taskId, user }) {
           task={task}
           onUpdated={handleStatusUpdated}
           onNotFound={setNotFoundError}
+          onReload={reload}
           disabled={deleting && canManage}
         />
 
