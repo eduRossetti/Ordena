@@ -16,8 +16,25 @@
   --control-large-size: 2.75rem;
 }
 
+/* Classe repetida: vence a regra do Primer (`.prc-Button-ButtonBase`), que tem a mesma especificidade. */
+.button.button {
+  width: 100%;
+}
+
 .dialogBody {
   margin: 0;
   word-break: break-word;
   overflow-wrap: anywhere;
+}
+
+@media (48rem <= width < 64rem) {
+  .actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--base-size-12);
+  }
+
+  .button.button {
+    width: auto;
+  }
 }

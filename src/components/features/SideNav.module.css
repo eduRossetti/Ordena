@@ -1,0 +1,225 @@
+.aside {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .aside {
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    width: 14rem;
+    border-right: 1px solid var(--borderColor-default);
+    background: var(--bgColor-muted);
+    padding: var(--base-size-16) var(--base-size-12);
+    gap: var(--base-size-16);
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 64rem) {
+  .aside {
+    width: 15.5rem;
+    padding: var(--base-size-20) var(--base-size-16);
+  }
+}
+
+@media (min-width: 80rem) {
+  .aside {
+    width: 16rem;
+  }
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  padding-inline: var(--base-size-8);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--base-size-8);
+  min-height: var(--base-size-40);
+  color: var(--fgColor-default);
+  text-decoration: none;
+  border-radius: var(--borderRadius-medium);
+}
+
+.brand:hover,
+.brand:hover * {
+  text-decoration: none;
+}
+
+.brand:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: 2px;
+}
+
+.icon {
+  border-radius: var(--borderRadius-medium);
+  flex-shrink: 0;
+}
+
+.brandName {
+  font-size: var(--text-title-size-small);
+  font-weight: var(--base-text-weight-semibold);
+  color: var(--fgColor-default);
+}
+
+.nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--base-size-4);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-4);
+}
+
+.item {
+  display: flex;
+}
+
+.link {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--base-size-12);
+  width: 100%;
+  min-height: var(--base-size-44);
+  padding: var(--base-size-8) var(--base-size-12);
+  border: 0;
+  border-radius: var(--borderRadius-medium);
+  background: transparent;
+  color: var(--fgColor-muted);
+  font-family: inherit;
+  font-size: var(--base-text-size-sm);
+  line-height: var(--base-text-lineHeight-tight);
+  font-weight: var(--base-text-weight-medium);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.link:hover {
+  background: var(--control-transparent-bgColor-hover);
+  color: var(--fgColor-default);
+  text-decoration: none;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+}
+
+.active {
+  background: var(--bgColor-accent-muted);
+  color: var(--fgColor-accent);
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.active:hover {
+  background: var(--bgColor-accent-muted);
+  color: var(--fgColor-accent);
+}
+
+.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--base-size-4);
+  height: var(--base-size-24);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-accent-emphasis);
+}
+
+.navIcon {
+  flex-shrink: 0;
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.footer {
+  padding-top: var(--base-size-12);
+  border-top: 1px solid var(--borderColor-default);
+}
+
+.userLink {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-12);
+  min-height: var(--base-size-44);
+  padding: var(--base-size-8);
+  border-radius: var(--borderRadius-medium);
+  color: var(--fgColor-default);
+  text-decoration: none;
+}
+
+.userLink:hover,
+.userLink:hover * {
+  text-decoration: none;
+}
+
+.userLink:hover {
+  background: var(--control-transparent-bgColor-hover);
+}
+
+.userLink:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+}
+
+.avatar {
+  display: flex;
+  width: var(--base-size-32);
+  height: var(--base-size-32);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--bgColor-accent-emphasis);
+  color: var(--fgColor-onEmphasis);
+  font-size: var(--base-text-size-xs);
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.userMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.userName {
+  color: var(--fgColor-default);
+  font-size: var(--base-text-size-sm);
+  font-weight: var(--base-text-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userSub {
+  color: var(--fgColor-muted);
+  font-size: var(--base-text-size-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

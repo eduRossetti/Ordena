@@ -46,22 +46,24 @@ export default function AssigneePicker({
           Nenhum membro encontrado neste grupo.
         </Text>
       ) : (
-        members.map((member) => {
-          const isCurrentUser = member.userId === currentUserId;
-          const label = isCurrentUser ? `${member.name} (você)` : member.name;
+        <div className={styles.optionsGrid}>
+          {members.map((member) => {
+            const isCurrentUser = member.userId === currentUserId;
+            const label = isCurrentUser ? `${member.name} (você)` : member.name;
 
-          return (
-            <FormControl key={member.userId} className={styles.option}>
-              <Checkbox
-                value={member.userId}
-                checked={selectedIds.has(member.userId)}
-                onChange={() => handleToggle(member.userId)}
-              />
-              <FormControl.Label>{label}</FormControl.Label>
-              <FormControl.Caption>@{member.username}</FormControl.Caption>
-            </FormControl>
-          );
-        })
+            return (
+              <FormControl key={member.userId} className={styles.option}>
+                <Checkbox
+                  value={member.userId}
+                  checked={selectedIds.has(member.userId)}
+                  onChange={() => handleToggle(member.userId)}
+                />
+                <FormControl.Label>{label}</FormControl.Label>
+                <FormControl.Caption>@{member.username}</FormControl.Caption>
+              </FormControl>
+            );
+          })}
+        </div>
       )}
 
       {validationError ? (

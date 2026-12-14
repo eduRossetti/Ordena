@@ -60,68 +60,83 @@ export default function GroupDetails({ groupId, userId }) {
     members.members.find((member) => member.userId === userId)?.role ?? user?.membership?.role;
   const canInvite = role === 'OWNER' || role === 'ADMIN';
 
-  return (
-    <div className={styles.container}>
+  const infoBlock = (
+    <div className={styles.infoBlock}>
       <GroupInfo group={group.group} memberCount={sortedMembers.length} />
+    </div>
+  );
 
-      <section aria-labelledby="group-members-title" className={styles.members}>
-        <Heading as="h2" variant="small" id="group-members-title">
-          Membros ({sortedMembers.length})
-        </Heading>
-        {actionError ? (
-          <StatusBanner ref={errorRef} variant="critical" title={actionError.message}>
-            {actionError.action}
-          </StatusBanner>
-        ) : null}
-        <ul className={styles.list}>
-          {sortedMembers.map((member) => {
-            const isCurrentUser = member.userId === userId;
-            return (
-              <li
-                key={member.userId}
-                className={isCurrentUser ? `${styles.item} ${styles.currentUser}` : styles.item}
-              >
-                <span className={styles.person}>
-                  <span className={styles.personName}>
-                    {isCurrentUser ? `${member.name} (você)` : member.name}
-                  </span>
-                  <span className={styles.username}>@{member.username}</span>
+  const membersBlock = (
+    <section aria-labelledby="group-members-title" className={styles.members}>
+      <Heading as="h2" variant="small" id="group-members-title">
+        Membros ({sortedMembers.length})
+      </Heading>
+      {actionError ? (
+        <StatusBanner ref={errorRef} variant="critical" title={actionError.message}>
+          {actionError.action}
+        </StatusBanner>
+      ) : null}
+      <ul className={styles.list}>
+        {sortedMembers.map((member) => {
+          const isCurrentUser = member.userId === userId;
+          return (
+            <li
+              key={member.userId}
+              className={isCurrentUser ? `${styles.item} ${styles.currentUser}` : styles.item}
+            >
+              <span className={styles.person}>
+                <span className={styles.personName}>
+                  {isCurrentUser ? `${member.name} (você)` : member.name}
                 </span>
-                <span className={styles.trailing}>
-                  <Label
-                    variant={ROLE_VARIANTS[member.role] ?? 'secondary'}
-                    className={styles.role}
-                  >
-                    {ROLE_LABELS[member.role] ?? member.role}
-                  </Label>
-                  {!isCurrentUser ? (
-                    <MemberActions
-                      groupId={groupId}
-                      member={member}
-                      actorRole={role}
-                      onChanged={members.reload}
-                      onError={handleActionError}
-                      onClearError={() => setActionError(null)}
-                      onForbidden={() => {
-                        reloadUser();
-                        members.reload();
-                      }}
-                      onOwnershipTransferred={() => {
-                        reloadUser();
-                        members.reload();
-                      }}
-                    />
-                  ) : null}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+                <span className={styles.username}>@{member.username}</span>
+              </span>
+              <span className={styles.trailing}>
+                <Label variant={ROLE_VARIANTS[member.role] ?? 'secondary'} className={styles.role}>
+                  {ROLE_LABELS[member.role] ?? member.role}
+                </Label>
+                {!isCurrentUser ? (
+                  <MemberActions
+                    groupId={groupId}
+                    member={member}
+                    actorRole={role}
+                    onChanged={members.reload}
+                    onError={handleActionError}
+                    onClearError={() => setActionError(null)}
+                    onForbidden={() => {
+                      reloadUser();
+                      members.reload();
+                    }}
+                    onOwnershipTransferred={() => {
+                      reloadUser();
+                      members.reload();
+                    }}
+                  />
+                ) : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 
-      {canInvite ? <GroupInvites groupId={groupId} /> : null}
-
+  const actionsBlock = (
+    <div className={styles.actionsBlock}>
       <GroupActions groupId={groupId} role={role} memberCount={sortedMembers.length} />
+    </div>
+  );
+
+  // Ordem do DOM = ordem no celular (leitura e Tab). No desktop o grid só posiciona.
+  return (
+    <div className={canInvite ? `${styles.container} ${styles.withInvites}` : styles.container}>
+      {infoBlock}
+      {membersBlock}
+      {canInvite ? (
+        <div className={styles.invitesBlock}>
+          <GroupInvites groupId={groupId} />
+        </div>
+      ) : null}
+      {actionsBlock}
     </div>
   );
 }

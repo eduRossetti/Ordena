@@ -28,23 +28,26 @@ export default function ProfilePage() {
       ) : status === 'error' ? (
         <ErrorState error={error} onRetry={reload} />
       ) : (
-        <Stack gap="spacious" className={styles.section}>
-          <ProfileInfo user={user} />
+        <div className={styles.section}>
+          <Stack gap="spacious">
+            <ProfileInfo user={user} />
 
-          <Button
-            ref={passwordButtonRef}
-            type="button"
-            block
-            size="large"
-            leadingVisual={KeyIcon}
-            onClick={() => setPasswordOpen(true)}
-            className={styles.action}
-          >
-            Trocar senha
-          </Button>
+            <div className={styles.actions}>
+              <Button
+                ref={passwordButtonRef}
+                type="button"
+                size="large"
+                leadingVisual={KeyIcon}
+                onClick={() => setPasswordOpen(true)}
+                className={styles.action}
+              >
+                Trocar senha
+              </Button>
 
-          <LogoutButton />
-        </Stack>
+              <LogoutButton />
+            </div>
+          </Stack>
+        </div>
       )}
 
       {passwordOpen ? (

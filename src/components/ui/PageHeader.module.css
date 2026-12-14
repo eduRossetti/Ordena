@@ -22,3 +22,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+@media (min-width: 48rem) {
+  .header {
+    padding-bottom: var(--base-size-16);
+  }
+}

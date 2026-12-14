@@ -17,7 +17,7 @@ export default function TaskFilters({ status, mine, onStatusChange, onMineChange
     <div className={styles.filters}>
       <SegmentedControl
         aria-label="Filtrar tarefas por status"
-        fullWidth
+        fullWidth={{ narrow: true, regular: false, wide: false }}
         onChange={handleStatusIndexChange}
         className={styles.segmented}
       >

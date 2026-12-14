@@ -21,7 +21,7 @@ export default function NewTaskPage() {
       ) : status === 'error' ? (
         <ErrorState error={error} onRetry={reload} />
       ) : groupId ? (
-        <div className={styles.section}>
+        <div className={`${styles.section} ${styles.narrow}`}>
           <TaskForm groupId={groupId} userId={user.id} />
         </div>
       ) : (

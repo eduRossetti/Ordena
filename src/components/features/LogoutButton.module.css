@@ -2,9 +2,32 @@
   display: flex;
   flex-direction: column;
   gap: var(--base-size-12);
+  width: 100%;
 }
 
 .button {
   /* Alvo de toque de 44px (o `large` do Primer tem 40px). */
   --control-large-size: 2.75rem;
+}
+
+/* Classe repetida: vence a regra do Primer (`.prc-Button-ButtonBase`), que tem a mesma especificidade. */
+.button.button {
+  width: 100%;
+}
+
+@media (min-width: 48rem) {
+  .wrapper {
+    width: auto;
+  }
+
+  /* Com erro, ocupa a linha inteira: o banner não fica espremido ao lado de outro botão. */
+  .withError {
+    flex-basis: 100%;
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  .button.button {
+    width: auto;
+  }
 }

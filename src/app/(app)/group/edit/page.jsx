@@ -35,7 +35,7 @@ export default function EditGroupPage() {
       ) : status === 'error' ? (
         <ErrorState error={error} onRetry={reload} />
       ) : canShowForm ? (
-        <div className={styles.section}>
+        <div className={`${styles.section} ${styles.narrow}`}>
           <EditGroupForm groupId={groupId} />
         </div>
       ) : groupId ? (

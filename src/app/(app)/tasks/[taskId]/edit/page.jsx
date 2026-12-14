@@ -115,7 +115,7 @@ export default function EditTaskPage() {
       ) : status === 'error' ? (
         <ErrorState error={error} onRetry={reload} />
       ) : groupId ? (
-        <div className={layoutStyles.section}>
+        <div className={`${layoutStyles.section} ${layoutStyles.narrow}`}>
           <EditTaskContent key={taskId} groupId={groupId} taskId={taskId} user={user} />
         </div>
       ) : (

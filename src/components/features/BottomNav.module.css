@@ -74,3 +74,15 @@
 .label {
   white-space: nowrap;
 }
+
+@media (min-width: 34rem) {
+  .list {
+    max-width: 36rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .nav {
+    display: none;
+  }
+}

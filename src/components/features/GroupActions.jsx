@@ -92,7 +92,6 @@ export default function GroupActions({ groupId, role, memberCount }) {
             as={NextLink}
             href="/group/edit"
             size="large"
-            block
             leadingVisual={PencilIcon}
             className={styles.button}
           >
@@ -104,7 +103,6 @@ export default function GroupActions({ groupId, role, memberCount }) {
           ref={leaveRef}
           type="button"
           size="large"
-          block
           leadingVisual={SignOutIcon}
           loading={pending === 'leave'}
           loadingAnnouncement="Saindo do grupo"
@@ -121,7 +119,6 @@ export default function GroupActions({ groupId, role, memberCount }) {
             type="button"
             variant="danger"
             size="large"
-            block
             leadingVisual={TrashIcon}
             loading={pending === 'delete'}
             loadingAnnouncement="Apagando grupo"

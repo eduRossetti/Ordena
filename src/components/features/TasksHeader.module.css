@@ -5,9 +5,30 @@
   flex-shrink: 0;
 }
 
-.createButton {
+.createMobile {
   /* Alvo de toque de 44px (o `IconButton size="large"` do Primer tem 40px). */
   --control-large-size: 2.75rem;
 
   flex-shrink: 0;
+}
+
+.createDesktop {
+  --control-large-size: 2.75rem;
+
+  flex-shrink: 0;
+}
+
+/* Classe repetida: vence a regra do Primer (`.prc-Button-ButtonBase`), que tem a mesma especificidade. */
+.createDesktop.createDesktop {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .createMobile.createMobile {
+    display: none;
+  }
+
+  .createDesktop.createDesktop {
+    display: inline-flex;
+  }
 }

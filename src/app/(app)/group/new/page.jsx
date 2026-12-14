@@ -8,7 +8,7 @@ export default function NewGroupPage() {
   return (
     <>
       <PageHeader title="Criar grupo" />
-      <div className={styles.section}>
+      <div className={`${styles.section} ${styles.narrow}`}>
         <CreateGroupForm />
       </div>
     </>

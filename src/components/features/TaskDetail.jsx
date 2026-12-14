@@ -95,6 +95,7 @@ export default function TaskDetail({ groupId, taskId, user }) {
 
   return (
     <article className={styles.article}>
+      {/* Ordem do DOM = ordem no celular (leitura e Tab). No desktop o grid só posiciona. */}
       <div className={styles.header}>
         <Heading as="h2" variant="medium" className={styles.title}>
           {task.title}

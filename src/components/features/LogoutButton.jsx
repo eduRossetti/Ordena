@@ -35,7 +35,7 @@ export default function LogoutButton() {
   }
 
   return (
-    <div className={styles.wrapper}>
+    <div className={error ? `${styles.wrapper} ${styles.withError}` : styles.wrapper}>
       {error ? (
         <StatusBanner ref={bannerRef} variant="critical" title={error.message}>
           {error.action}
@@ -43,7 +43,6 @@ export default function LogoutButton() {
       ) : null}
       <Button
         type="button"
-        block
         size="large"
         variant="default"
         leadingVisual={SignOutIcon}

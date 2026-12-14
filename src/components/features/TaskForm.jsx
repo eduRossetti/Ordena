@@ -284,12 +284,14 @@ export default function TaskForm({ groupId, userId, task = null }) {
 
         <RadioGroup name="priority" onChange={handlePriorityChange}>
           <RadioGroup.Label>Prioridade</RadioGroup.Label>
-          {PRIORITY_OPTIONS.map((priority) => (
-            <FormControl key={priority} className={styles.radioOption}>
-              <Radio value={priority} checked={values.priority === priority} />
-              <FormControl.Label>{PRIORITY_LABELS[priority]}</FormControl.Label>
-            </FormControl>
-          ))}
+          <div className={styles.priorityGrid}>
+            {PRIORITY_OPTIONS.map((priority) => (
+              <FormControl key={priority} className={styles.radioOption}>
+                <Radio value={priority} checked={values.priority === priority} />
+                <FormControl.Label>{PRIORITY_LABELS[priority]}</FormControl.Label>
+              </FormControl>
+            ))}
+          </div>
           {fieldErrors.priority ? (
             <RadioGroup.Validation variant="error">{fieldErrors.priority}</RadioGroup.Validation>
           ) : null}
@@ -337,12 +339,11 @@ export default function TaskForm({ groupId, userId, task = null }) {
           />
         </div>
 
-        <Stack gap="condensed" className={styles.actions}>
+        <div className={styles.actions}>
           <Button
             type="submit"
             variant="primary"
             size="large"
-            block
             loading={pending}
             loadingAnnouncement={isEditing ? 'Salvando alterações' : 'Criando tarefa'}
             className={styles.actionButton}
@@ -353,13 +354,12 @@ export default function TaskForm({ groupId, userId, task = null }) {
             type="button"
             variant="invisible"
             size="large"
-            block
             onClick={handleCancel}
             className={styles.actionButton}
           >
             Cancelar
           </Button>
-        </Stack>
+        </div>
       </Stack>
     </form>
   );
