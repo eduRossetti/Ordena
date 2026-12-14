@@ -8,6 +8,8 @@ import { apiFetch } from '@/lib/api';
  * Detalhe de uma tarefa (`GET /groups/:groupId/tasks/:taskId`).
  * Devolve `{ status: 'loading' | 'ready' | 'error', task, error, reload, setTask }`.
  * `setTask` atualiza a tarefa em memória (ex.: resposta do `PATCH`), sem refazer o `GET`.
+ * `reload` com a tarefa já carregada busca de novo sem voltar a 'loading': a tela continua
+ * montada (e mantém avisos como o do 409) até a resposta chegar.
  */
 export function useTask(groupId, taskId) {
   const router = useRouter();
@@ -17,9 +19,11 @@ export function useTask(groupId, taskId) {
     task: null,
     error: null,
     loadedKey: null,
+    taskKey: null,
   });
 
-  const requestKey = groupId && taskId ? `${groupId}:${taskId}:${reloadCount}` : null;
+  const taskKey = groupId && taskId ? `${groupId}:${taskId}` : null;
+  const requestKey = taskKey ? `${taskKey}:${reloadCount}` : null;
 
   const reload = useCallback(() => {
     setReloadCount((count) => count + 1);
@@ -33,9 +37,10 @@ export function useTask(groupId, taskId) {
         task: nextTask,
         error: null,
         loadedKey: requestKey,
+        taskKey,
       });
     },
-    [requestKey],
+    [requestKey, taskKey],
   );
 
   useEffect(() => {
@@ -53,6 +58,7 @@ export function useTask(groupId, taskId) {
             task: result.data,
             error: null,
             loadedKey: requestKey,
+            taskKey,
           });
         } else if (result.status === 401) {
           router.replace('/login');
@@ -62,6 +68,7 @@ export function useTask(groupId, taskId) {
             task: null,
             error: result.error,
             loadedKey: requestKey,
+            taskKey,
           });
         }
       })
@@ -70,7 +77,7 @@ export function useTask(groupId, taskId) {
       });
 
     return () => controller.abort();
-  }, [groupId, taskId, requestKey, router]);
+  }, [groupId, taskId, taskKey, requestKey, router]);
 
   if (requestKey && state.loadedKey === requestKey) {
     return {
@@ -80,6 +87,11 @@ export function useTask(groupId, taskId) {
       reload,
       setTask,
     };
+  }
+
+  // Recarga da mesma tarefa: mostra a versão anterior enquanto a nova não chega.
+  if (taskKey && state.taskKey === taskKey && state.status === 'ready') {
+    return { status: 'ready', task: state.task, error: null, reload, setTask };
   }
 
   return { status: 'loading', task: null, error: null, reload, setTask };

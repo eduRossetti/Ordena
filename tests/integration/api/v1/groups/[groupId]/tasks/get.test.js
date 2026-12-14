@@ -1,4 +1,6 @@
 import { DELETE, GET, PATCH, PUT } from '@/app/api/v1/groups/[groupId]/tasks/route';
+import { prisma } from 'infra/database';
+import { WEEKDAYS, today } from '@/lib/recurrence';
 import orchestrator from '../../../../../../orchestrator';
 
 beforeEach(async () => {
@@ -139,6 +141,95 @@ describe('GET /api/v1/groups/[groupId]/tasks', () => {
     const doingRes = await getTasks(group.id, { cookie, query: '?status=DOING' });
     expect(doingRes.status).toBe(400);
     expect((await doingRes.json()).name).toBe('ValidationError');
+  });
+
+  test('filtra tarefas recorrentes por dia atual em TODO/DONE e lista todas em ?recurring=true', async () => {
+    const owner = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    const { cookie } = await orchestrator.createSession(owner);
+
+    const current = today();
+    const otherDays = WEEKDAYS.filter((day) => day !== current.weekday);
+
+    const commonTodo = await orchestrator.createTask(group, owner, {
+      title: 'Comum a fazer',
+      status: 'TODO',
+    });
+    const commonDone = await orchestrator.createTask(group, owner, {
+      title: 'Comum feita',
+      status: 'DONE',
+      completedAt: new Date(),
+    });
+    const recurringTodayTodo = await orchestrator.createTask(group, owner, {
+      title: 'Recorrente hoje pendente',
+      recurrenceDays: [current.weekday],
+    });
+    const recurringTodayDone = await orchestrator.createTask(group, owner, {
+      title: 'Recorrente hoje feita',
+      recurrenceDays: [current.weekday, otherDays[0]],
+    });
+    const recurringOtherDay = await orchestrator.createTask(group, owner, {
+      title: 'Recorrente outro dia',
+      recurrenceDays: [otherDays[0]],
+    });
+
+    await prisma.taskCompletion.create({
+      data: {
+        taskId: recurringTodayDone.id,
+        date: new Date(`${current.date}T00:00:00.000Z`),
+        completedById: owner.id,
+      },
+    });
+
+    // Sem status: comuns + recorrentes de hoje (exclui recorrente de outro dia)
+    const allRes = await getTasks(group.id, { cookie });
+    expect(allRes.status).toBe(200);
+    const allIds = (await allRes.json()).map((t) => t.id);
+    expect(allIds.sort()).toEqual(
+      [commonTodo.id, commonDone.id, recurringTodayTodo.id, recurringTodayDone.id].sort(),
+    );
+
+    // ?status=TODO: comum TODO + recorrente de hoje sem conclusão
+    const todoRes = await getTasks(group.id, { cookie, query: '?status=TODO' });
+    expect(todoRes.status).toBe(200);
+    const todoBody = await todoRes.json();
+    expect(todoBody.map((t) => t.id).sort()).toEqual([commonTodo.id, recurringTodayTodo.id].sort());
+
+    // ?status=DONE: comum DONE + recorrente de hoje concluída
+    const doneRes = await getTasks(group.id, { cookie, query: '?status=DONE' });
+    expect(doneRes.status).toBe(200);
+    const doneBody = await doneRes.json();
+    expect(doneBody.map((t) => t.id).sort()).toEqual([commonDone.id, recurringTodayDone.id].sort());
+
+    // ?recurring=true: todas as recorrentes do grupo, qualquer dia
+    const recurringRes = await getTasks(group.id, { cookie, query: '?recurring=true' });
+    expect(recurringRes.status).toBe(200);
+    const recurringBody = await recurringRes.json();
+    expect(recurringBody.map((t) => t.id).sort()).toEqual(
+      [recurringTodayTodo.id, recurringTodayDone.id, recurringOtherDay.id].sort(),
+    );
+    const byId = Object.fromEntries(recurringBody.map((t) => [t.id, t]));
+    expect(byId[recurringTodayTodo.id]).toMatchObject({ status: 'TODO', occursToday: true });
+    expect(byId[recurringTodayDone.id]).toMatchObject({ status: 'DONE', occursToday: true });
+    expect(byId[recurringOtherDay.id]).toMatchObject({ status: 'TODO', occursToday: false });
+
+    // ?recurring=true&status=DONE: recorrentes concluídas hoje
+    const recurringDoneRes = await getTasks(group.id, {
+      cookie,
+      query: '?recurring=true&status=DONE',
+    });
+    expect(recurringDoneRes.status).toBe(200);
+    expect((await recurringDoneRes.json()).map((t) => t.id)).toEqual([recurringTodayDone.id]);
+  });
+
+  test('retorna 400 quando ?recurring= recebe valor diferente de true', async () => {
+    const owner = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    const { cookie } = await orchestrator.createSession(owner);
+
+    const response = await getTasks(group.id, { cookie, query: '?recurring=false' });
+    expect(response.status).toBe(400);
+    expect((await response.json()).name).toBe('ValidationError');
   });
 
   test('retorna 404 para não membro', async () => {

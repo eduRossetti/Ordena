@@ -1,9 +1,10 @@
 'use client';
 
-import { Button, FormControl, Radio, RadioGroup, Stack } from '@primer/react';
+import { Button, FormControl, Radio, RadioGroup, Stack, Text, ToggleSwitch } from '@primer/react';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import AssigneePicker from '@/components/features/AssigneePicker';
+import WeekdayPicker from '@/components/features/WeekdayPicker';
 import FormField from '@/components/ui/FormField';
 import StatusBanner from '@/components/ui/StatusBanner';
 import TextareaField from '@/components/ui/TextareaField';
@@ -19,13 +20,15 @@ import {
 } from '@/lib/validation/task';
 import styles from './TaskForm.module.css';
 
-const FIELDS = ['title', 'description', 'priority', 'dueDate', 'assigneeIds'];
+const FIELDS = ['title', 'description', 'priority', 'recurrenceDays', 'dueDate', 'assigneeIds'];
 const PRIORITY_OPTIONS = ['LOW', 'MEDIUM', 'HIGH'];
 const initialValues = {
   title: '',
   description: '',
   priority: 'MEDIUM',
   dueDate: '',
+  repeat: false,
+  recurrenceDays: [],
   assigneeIds: [],
 };
 
@@ -50,7 +53,9 @@ export default function TaskForm({ groupId, userId, task = null }) {
   const pendingRef = useRef(false);
   const formRef = useRef(null);
   const alertRef = useRef(null);
+  const weekdaysRef = useRef(null);
   const assigneesRef = useRef(null);
+  const repeatLabelId = useId();
 
   // Com a lista carregada, ignora quem não é mais membro. Sem ela (carregando ou com erro),
   // mantém a seleção intacta: o envio fica bloqueado até a lista voltar (veja handleSubmit).
@@ -61,6 +66,10 @@ export default function TaskForm({ groupId, userId, task = null }) {
   const assigneesError = membersReady ? undefined : fieldErrors.assigneeIds;
 
   function focusField(name) {
+    if (name === 'recurrenceDays') {
+      weekdaysRef.current?.focus();
+      return;
+    }
     if (name === 'assigneeIds') {
       assigneesRef.current?.focus();
       return;
@@ -84,6 +93,22 @@ export default function TaskForm({ groupId, userId, task = null }) {
     if (!selected) return;
     setValues((current) => ({ ...current, priority: selected }));
     setFieldErrors((current) => (current.priority ? { ...current, priority: undefined } : current));
+  }
+
+  function handleRepeatChange(checked) {
+    setValues((current) => ({ ...current, repeat: checked }));
+    setFieldErrors((current) =>
+      current.recurrenceDays || current.dueDate
+        ? { ...current, recurrenceDays: undefined, dueDate: undefined }
+        : current,
+    );
+  }
+
+  function handleRecurrenceDaysChange(nextDays) {
+    setValues((current) => ({ ...current, recurrenceDays: nextDays }));
+    setFieldErrors((current) =>
+      current.recurrenceDays ? { ...current, recurrenceDays: undefined } : current,
+    );
   }
 
   function handleAssigneesChange(nextIds) {
@@ -127,7 +152,7 @@ export default function TaskForm({ groupId, userId, task = null }) {
     event.preventDefault();
     if (pendingRef.current) return;
 
-    const dueDateInput = formRef.current?.elements.namedItem('dueDate');
+    const dueDateInput = values.repeat ? null : formRef.current?.elements.namedItem('dueDate');
     const { data, fieldErrors: errors } = validateTaskForm(
       { ...values, assigneeIds: activeAssigneeIds },
       { dueDateBadInput: Boolean(dueDateInput?.validity?.badInput) },
@@ -270,12 +295,34 @@ export default function TaskForm({ groupId, userId, task = null }) {
           ) : null}
         </RadioGroup>
 
-        <FormField
-          label="Data de entrega (opcional)"
-          type="date"
-          className={styles.dateField}
-          {...fieldProps('dueDate')}
-        />
+        <div className={styles.repeatRow}>
+          <Text as="span" id={repeatLabelId} weight="semibold" size="small">
+            Repetir toda semana
+          </Text>
+          <ToggleSwitch
+            aria-labelledby={repeatLabelId}
+            checked={values.repeat}
+            onChange={handleRepeatChange}
+            buttonLabelOn="Sim"
+            buttonLabelOff="Não"
+          />
+        </div>
+
+        {values.repeat ? (
+          <WeekdayPicker
+            ref={weekdaysRef}
+            value={values.recurrenceDays}
+            onChange={handleRecurrenceDaysChange}
+            error={fieldErrors.recurrenceDays}
+          />
+        ) : (
+          <FormField
+            label="Data de entrega (opcional)"
+            type="date"
+            className={styles.dateField}
+            {...fieldProps('dueDate')}
+          />
+        )}
 
         <div ref={assigneesRef} tabIndex={-1} className={styles.assignees}>
           <AssigneePicker

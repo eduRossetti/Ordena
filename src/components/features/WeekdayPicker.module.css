@@ -1,0 +1,62 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-8);
+}
+
+.label {
+  color: var(--fgColor-default);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--base-size-4);
+}
+
+.dayButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 var(--base-size-4);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-muted);
+  color: var(--fgColor-default);
+  font-family: inherit;
+  font-size: var(--base-text-size-sm);
+  font-weight: var(--base-text-weight-medium);
+  cursor: pointer;
+}
+
+.dayButton:hover {
+  border-color: var(--fgColor-muted);
+}
+
+.dayButton[aria-pressed='true'] {
+  background: var(--bgColor-accent-muted);
+  border-color: var(--borderColor-accent-emphasis);
+  color: var(--fgColor-accent);
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.dayButton:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: 2px;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-4);
+  margin: 0;
+  color: var(--fgColor-danger);
+  font-size: var(--base-text-size-xs);
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.errorIcon {
+  flex-shrink: 0;
+}

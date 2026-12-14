@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import StatusBanner from '@/components/ui/StatusBanner';
 import { apiFetch } from '@/lib/api';
+import { nextOccurrence } from '@/lib/recurrence';
 import styles from './TaskStatusButton.module.css';
 
 export default function TaskStatusButton({
@@ -13,6 +14,7 @@ export default function TaskStatusButton({
   task,
   onUpdated,
   onNotFound,
+  onReload,
   disabled = false,
 }) {
   const router = useRouter();
@@ -22,10 +24,25 @@ export default function TaskStatusButton({
   const pendingRef = useRef(false);
   const alertRef = useRef(null);
 
+  const isRecurring = Array.isArray(task.recurrenceDays) && task.recurrenceDays.length > 0;
+  const notToday = isRecurring && task.occursToday === false;
   const isDone = task.status === 'DONE';
+  const nextDay = notToday ? nextOccurrence(task.recurrenceDays) : null;
+
+  const buttonLabel = notToday
+    ? nextDay
+      ? `Não acontece hoje. Próxima: ${nextDay}.`
+      : 'Não acontece hoje.'
+    : isRecurring
+      ? isDone
+        ? 'Desfazer conclusão de hoje'
+        : 'Marcar como feita hoje'
+      : isDone
+        ? 'Reabrir tarefa'
+        : 'Marcar como feita';
 
   async function handleToggle() {
-    if (pendingRef.current || disabled) return;
+    if (pendingRef.current || disabled || notToday) return;
 
     const nextStatus = isDone ? 'TODO' : 'DONE';
     pendingRef.current = true;
@@ -43,8 +60,15 @@ export default function TaskStatusButton({
 
     if (result.ok) {
       onUpdated(result.data);
+      const nextIsDone = result.data.status === 'DONE';
       setStatusMessage(
-        result.data.status === 'DONE' ? 'Tarefa marcada como feita.' : 'Tarefa reaberta.',
+        isRecurring
+          ? nextIsDone
+            ? 'Tarefa marcada como feita hoje.'
+            : 'Conclusão de hoje desfeita.'
+          : nextIsDone
+            ? 'Tarefa marcada como feita.'
+            : 'Tarefa reaberta.',
       );
       return;
     }
@@ -57,6 +81,10 @@ export default function TaskStatusButton({
     if (result.status === 404) {
       onNotFound?.(result.error);
       return;
+    }
+
+    if (result.status === 409) {
+      onReload?.();
     }
 
     setApiError(result.error);
@@ -73,17 +101,17 @@ export default function TaskStatusButton({
 
       <Button
         type="button"
-        variant={isDone ? 'default' : 'primary'}
+        variant={isDone || notToday ? 'default' : 'primary'}
         size="large"
         block
-        leadingVisual={isDone ? undefined : CheckIcon}
+        leadingVisual={isDone || notToday ? undefined : CheckIcon}
         loading={pending}
         loadingAnnouncement="Salvando status"
-        disabled={disabled}
+        disabled={disabled || notToday}
         onClick={handleToggle}
         className={styles.button}
       >
-        {isDone ? 'Reabrir tarefa' : 'Marcar como feita'}
+        {buttonLabel}
       </Button>
 
       <p role="status" className={styles.srOnly}>

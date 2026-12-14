@@ -1,3 +1,5 @@
+import { sortWeekdays } from '@/lib/recurrence';
+
 /**
  * Validação no navegador do formulário de criação e edição de tarefa.
  *
@@ -74,16 +76,20 @@ export function validateTaskForm(values = {}, { dueDateBadInput = false } = {}) 
   const trimmedDescription = asString(values?.description).trim();
   const description = trimmedDescription === '' ? null : trimmedDescription;
   const priority = normalizePriority(values?.priority);
+  const repeat = Boolean(values?.repeat);
+  const recurrenceDays = repeat ? sortWeekdays(values?.recurrenceDays) : [];
   const trimmedDueDate = asString(values?.dueDate).trim();
-  const dueDate = trimmedDueDate === '' ? null : trimmedDueDate;
+  const dueDate = repeat ? null : trimmedDueDate === '' ? null : trimmedDueDate;
   const assigneeIds = normalizeAssigneeIds(values?.assigneeIds);
 
-  const data = { title, description, priority, dueDate, assigneeIds };
+  const data = { title, description, priority, dueDate, recurrenceDays, assigneeIds };
   const fieldErrors = collectErrors({
     title: titleError(data.title),
     description: descriptionError(data.description),
     priority: priorityError(data.priority),
-    dueDate: dueDateError(data.dueDate, dueDateBadInput),
+    recurrenceDays:
+      repeat && recurrenceDays.length === 0 ? 'Escolha ao menos um dia da semana.' : undefined,
+    dueDate: repeat ? undefined : dueDateError(data.dueDate, dueDateBadInput),
   });
 
   return { data, fieldErrors };

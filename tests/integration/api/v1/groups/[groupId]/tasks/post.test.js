@@ -1,4 +1,5 @@
 import { POST } from '@/app/api/v1/groups/[groupId]/tasks/route';
+import { WEEKDAYS, today } from '@/lib/recurrence';
 import orchestrator from '../../../../../../orchestrator';
 
 beforeEach(async () => {
@@ -37,6 +38,8 @@ describe('POST /api/v1/groups/[groupId]/tasks', () => {
       status: 'TODO',
       priority: 'MEDIUM',
       dueDate: null,
+      recurrenceDays: [],
+      occursToday: null,
       createdBy: { id: member.id, username: member.username, name: member.name },
       assignees: [],
       completedAt: null,
@@ -156,6 +159,97 @@ describe('POST /api/v1/groups/[groupId]/tasks', () => {
     expect(await longDescription.json()).toMatchObject({
       name: 'ValidationError',
       message: 'A descrição deve ter no máximo 1000 caracteres.',
+      statusCode: 400,
+    });
+  });
+
+  test('cria tarefa recorrente com dias ordenados, sem duplicados e com occursToday calculado', async () => {
+    const owner = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    const { cookie } = await orchestrator.createSession(owner);
+
+    const currentWeekday = today().weekday;
+    const otherDays = WEEKDAYS.filter((day) => day !== currentWeekday);
+
+    const occurringRes = await postTask(
+      group.id,
+      {
+        title: 'Regar plantas',
+        recurrenceDays: [otherDays[2], currentWeekday, otherDays[0], currentWeekday],
+      },
+      cookie,
+    );
+    expect(occurringRes.status).toBe(201);
+    const occurringBody = await occurringRes.json();
+    expect(occurringBody).toMatchObject({
+      title: 'Regar plantas',
+      status: 'TODO',
+      dueDate: null,
+      completedAt: null,
+      occursToday: true,
+    });
+    expect(occurringBody.recurrenceDays).toEqual(
+      WEEKDAYS.filter((day) => [otherDays[2], currentWeekday, otherDays[0]].includes(day)),
+    );
+    expect(occurringBody.completions).toBeUndefined();
+
+    const nonOccurringRes = await postTask(
+      group.id,
+      {
+        title: 'Tirar o lixo',
+        recurrenceDays: [otherDays[0]],
+      },
+      cookie,
+    );
+    expect(nonOccurringRes.status).toBe(201);
+    expect(await nonOccurringRes.json()).toMatchObject({
+      title: 'Tirar o lixo',
+      status: 'TODO',
+      recurrenceDays: [otherDays[0]],
+      occursToday: false,
+      completedAt: null,
+    });
+  });
+
+  test('retorna 400 para recurrenceDays inválido, combinado com dueDate ou combinado com status', async () => {
+    const owner = await orchestrator.createUser();
+    const group = await orchestrator.createGroup(owner);
+    const { cookie } = await orchestrator.createSession(owner);
+
+    const invalidDay = await postTask(
+      group.id,
+      { title: 'Recorrente', recurrenceDays: ['MONDAY'] },
+      cookie,
+    );
+    expect(invalidDay.status).toBe(400);
+    expect(await invalidDay.json()).toMatchObject({
+      name: 'ValidationError',
+      message: 'Informe dias da semana válidos (MON, TUE, WED, THU, FRI, SAT ou SUN).',
+      statusCode: 400,
+    });
+
+    const withDueDate = await postTask(
+      group.id,
+      { title: 'Recorrente', recurrenceDays: ['MON'], dueDate: '2026-12-20' },
+      cookie,
+    );
+    expect(withDueDate.status).toBe(400);
+    expect(await withDueDate.json()).toMatchObject({
+      name: 'ValidationError',
+      message: 'Tarefa recorrente não tem data de entrega.',
+      action: 'Remova a data ou desmarque a repetição.',
+      statusCode: 400,
+    });
+
+    const withStatus = await postTask(
+      group.id,
+      { title: 'Recorrente', recurrenceDays: ['MON'], status: 'DONE' },
+      cookie,
+    );
+    expect(withStatus.status).toBe(400);
+    expect(await withStatus.json()).toMatchObject({
+      name: 'ValidationError',
+      message: 'Crie a tarefa recorrente e marque como feita depois.',
       statusCode: 400,
     });
   });

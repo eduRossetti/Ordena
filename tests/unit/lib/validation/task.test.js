@@ -25,6 +25,7 @@ describe('validateTaskForm', () => {
       description: 'Vencimento no dia 10 pelo app do banco.',
       priority: 'HIGH',
       dueDate: '2026-12-05',
+      recurrenceDays: [],
       assigneeIds: ['u1', 'u2'],
     });
   });
@@ -41,6 +42,7 @@ describe('validateTaskForm', () => {
       description: 'Usar esponja nova',
       priority: 'MEDIUM',
       dueDate: null,
+      recurrenceDays: [],
       assigneeIds: [],
     });
   });
@@ -141,6 +143,43 @@ describe('validateTaskForm', () => {
     ).toEqual(['u1', 'u2', 'u3']);
   });
 
+  test('valida repetição semanal: exige ao menos um dia quando ligada e limpa dueDate', () => {
+    const missingDays = validateTaskForm({
+      title: 'Regar plantas',
+      repeat: true,
+      recurrenceDays: [],
+      dueDate: '2026-12-20',
+    });
+    expect(missingDays.fieldErrors).toEqual({
+      recurrenceDays: 'Escolha ao menos um dia da semana.',
+    });
+    expect(missingDays.data.dueDate).toBeNull();
+    expect(missingDays.data.recurrenceDays).toEqual([]);
+
+    const validRecurring = validateTaskForm(
+      {
+        title: 'Regar plantas',
+        repeat: true,
+        recurrenceDays: ['FRI', 'MON', 'INVALID', 'MON'],
+        dueDate: '2026-12-20',
+      },
+      { dueDateBadInput: true },
+    );
+    expect(validRecurring.fieldErrors).toEqual({});
+    expect(validRecurring.data.recurrenceDays).toEqual(['MON', 'FRI']);
+    expect(validRecurring.data.dueDate).toBeNull();
+
+    const turnedOff = validateTaskForm({
+      title: 'Tarefa comum',
+      repeat: false,
+      recurrenceDays: ['MON', 'FRI'],
+      dueDate: '2026-12-20',
+    });
+    expect(turnedOff.fieldErrors).toEqual({});
+    expect(turnedOff.data.recurrenceDays).toEqual([]);
+    expect(turnedOff.data.dueDate).toBe('2026-12-20');
+  });
+
   test('não quebra com valores ausentes ou não-string', () => {
     expect(validateTaskForm().fieldErrors).toEqual({
       title: 'Informe o título da tarefa.',
@@ -159,6 +198,7 @@ describe('validateTaskForm', () => {
         description: null,
         priority: 'MEDIUM',
         dueDate: null,
+        recurrenceDays: [],
         assigneeIds: [],
       },
       fieldErrors: {

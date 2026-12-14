@@ -12,6 +12,18 @@
   font-size: var(--base-text-size-md);
 }
 
+.repeatRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--base-size-12);
+  min-height: 2.75rem;
+  padding: var(--base-size-8) var(--base-size-12);
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-muted);
+}
+
 .dateField input {
   min-width: 0;
   width: 100%;

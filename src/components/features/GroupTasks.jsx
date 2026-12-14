@@ -82,6 +82,12 @@ export default function GroupTasks({ groupId, userId }) {
             title="Nenhuma tarefa feita"
             description="As tarefas concluídas pelo grupo aparecerão aqui."
           />
+        ) : statusFilter === 'RECURRING' ? (
+          <EmptyState
+            icon={ChecklistIcon}
+            title="Nenhuma tarefa recorrente"
+            description='Crie uma tarefa e ligue "Repetir toda semana".'
+          />
         ) : (
           <EmptyState
             icon={ChecklistIcon}

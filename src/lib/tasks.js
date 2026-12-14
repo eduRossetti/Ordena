@@ -1,3 +1,5 @@
+import { sortWeekdays } from '@/lib/recurrence';
+
 /**
  * Rótulos, variantes de apresentação e helpers puros de tarefas.
  *
@@ -30,14 +32,17 @@ export const PRIORITY_VARIANTS = {
 export const STATUS_FILTER_OPTIONS = [
   { value: 'TODO', label: 'A fazer' },
   { value: 'DONE', label: 'Feitas' },
+  { value: 'RECURRING', label: 'Recorrentes' },
 ];
 
 export const DEFAULT_STATUS_FILTER = 'TODO';
 
-const VALID_STATUSES = new Set(Object.keys(STATUS_LABELS));
+const VALID_STATUS_FILTERS = new Set(STATUS_FILTER_OPTIONS.map((option) => option.value));
 
 export function parseStatusFilter(value) {
-  return typeof value === 'string' && VALID_STATUSES.has(value) ? value : DEFAULT_STATUS_FILTER;
+  return typeof value === 'string' && VALID_STATUS_FILTERS.has(value)
+    ? value
+    : DEFAULT_STATUS_FILTER;
 }
 
 export function filterMine(tasks, userId) {
@@ -117,11 +122,14 @@ export function canManageTask(task, user) {
  */
 export function taskToFormValues(task) {
   const dueDate = parseDate(task?.dueDate);
+  const recurrenceDays = sortWeekdays(task?.recurrenceDays);
   return {
     title: task?.title ?? '',
     description: task?.description ?? '',
     priority: task?.priority ?? 'MEDIUM',
     dueDate: dueDate ? dueDate.toISOString().slice(0, 10) : '',
+    repeat: recurrenceDays.length > 0,
+    recurrenceDays,
     assigneeIds: Array.isArray(task?.assignees)
       ? task.assignees.map((assignee) => assignee.userId).filter(Boolean)
       : [],
