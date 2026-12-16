@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import StatusBanner from '@/components/ui/StatusBanner';
 import { apiFetch } from '@/lib/api';
+import { clearCachedUser } from '@/lib/userCache';
 import styles from './LogoutButton.module.css';
 
 export default function LogoutButton() {
@@ -23,6 +24,7 @@ export default function LogoutButton() {
 
     const result = await apiFetch('/sessions', { method: 'DELETE' });
     if (result.ok) {
+      clearCachedUser();
       // `replace` tira o Perfil do histórico: "voltar" não leva de volta à área logada.
       router.replace('/login');
       return;

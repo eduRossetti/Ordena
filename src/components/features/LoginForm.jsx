@@ -9,6 +9,7 @@ import PasswordField from '@/components/ui/PasswordField';
 import StatusBanner from '@/components/ui/StatusBanner';
 import { apiFetch } from '@/lib/api';
 import { SIGNUP_EMAIL_KEY } from '@/lib/session-storage-keys';
+import { clearCachedUser } from '@/lib/userCache';
 import { validateLogin } from '@/lib/validation/user';
 import styles from './AuthForm.module.css';
 
@@ -22,6 +23,11 @@ export default function LoginForm({ created = false }) {
   const [pending, setPending] = useState(false);
   const formRef = useRef(null);
   const alertRef = useRef(null);
+
+  // Quem chega aqui não tem sessão (ou vai trocar de conta): o usuário guardado é de outra sessão.
+  useEffect(() => {
+    clearCachedUser();
+  }, []);
 
   // Depois do cadastro: preenche o e-mail e leva o foco para a senha.
   // Lido no efeito (não no render) para o HTML do servidor e o do navegador baterem.

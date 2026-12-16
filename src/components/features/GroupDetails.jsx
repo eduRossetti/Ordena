@@ -15,7 +15,7 @@ import StatusBanner from '@/components/ui/StatusBanner';
 import { useGroup } from '@/hooks/useGroup';
 import { useGroupMembers } from '@/hooks/useGroupMembers';
 import { usePendingInvites } from '@/hooks/usePendingInvites';
-import { useUser } from '@/hooks/useUser';
+import { isGroupUnavailable, useAwaitingUser, useUser } from '@/hooks/useUser';
 import { ROLE_LABELS, ROLE_VARIANTS, sortMembersByRole } from '@/lib/groups';
 import styles from './GroupDetails.module.css';
 
@@ -35,9 +35,18 @@ export default function GroupDetails({ groupId, userId }) {
   // Sem `groupId` o hook não busca: quem não pode convidar nem pede a lista.
   const pendingInvites = usePendingInvites(canInvite ? groupId : null);
 
+  // 403/404 com o usuário só do cache: o grupo salvo pode ter ficado para trás e o `/user` em curso
+  // já vai corrigir. Mostrar o erro (ou recarregar o usuário) agora seria um falso alarme.
+  const awaitingUser = useAwaitingUser();
+  const groupMayBeStale =
+    awaitingUser &&
+    ((group.status === 'error' && isGroupUnavailable(group.error)) ||
+      (members.status === 'error' && isGroupUnavailable(members.error)));
+
   const isNotFound =
-    (group.status === 'error' && group.error?.statusCode === 404) ||
-    (members.status === 'error' && members.error?.statusCode === 404);
+    !awaitingUser &&
+    ((group.status === 'error' && group.error?.statusCode === 404) ||
+      (members.status === 'error' && members.error?.statusCode === 404));
 
   // 404 indica que o usuário saiu/foi removido ou o grupo foi excluído:
   // atualiza o `membership` em memória para refletir o estado real (ex.: WelcomeState).
@@ -53,7 +62,7 @@ export default function GroupDetails({ groupId, userId }) {
   // O cabeçalho mora aqui porque a engrenagem depende do cargo e dos membros carregados.
   const header = (actions) => <PageHeader title="Grupo">{actions}</PageHeader>;
 
-  if (group.status === 'loading' || members.status === 'loading') {
+  if (group.status === 'loading' || members.status === 'loading' || groupMayBeStale) {
     return (
       <>
         {header()}
