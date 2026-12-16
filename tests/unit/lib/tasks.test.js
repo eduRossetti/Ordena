@@ -39,8 +39,8 @@ describe('rótulos e variantes de status e prioridade', () => {
       HIGH: 'Alta',
     });
     expect(PRIORITY_VARIANTS).toEqual({
-      LOW: 'secondary',
-      MEDIUM: 'attention',
+      LOW: 'attention',
+      MEDIUM: 'severe',
       HIGH: 'danger',
     });
   });

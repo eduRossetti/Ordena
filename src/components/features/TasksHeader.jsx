@@ -25,7 +25,7 @@ export default function TasksHeader({ canCreate = false }) {
               href="/tasks/new"
               type={undefined}
               icon={PlusIcon}
-              variant="primary"
+              variant="invisible"
               size="large"
               aria-label="Nova tarefa"
               tooltipDirection="sw"
@@ -34,7 +34,7 @@ export default function TasksHeader({ canCreate = false }) {
             <LinkButton
               as={NextLink}
               href="/tasks/new"
-              variant="primary"
+              variant="invisible"
               size="large"
               leadingVisual={PlusIcon}
               className={styles.createDesktop}

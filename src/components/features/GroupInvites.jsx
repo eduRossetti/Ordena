@@ -1,41 +1,34 @@
 'use client';
 
-import { PersonAddIcon, XIcon } from '@primer/octicons-react';
-import { Button, ConfirmationDialog, Heading, Stack, Text } from '@primer/react';
+import { XIcon } from '@primer/octicons-react';
+import { Button, ConfirmationDialog, Heading, Text } from '@primer/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
-import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
-import FormField from '@/components/ui/FormField';
-import LoadingState from '@/components/ui/LoadingState';
 import StatusBanner from '@/components/ui/StatusBanner';
-import { usePendingInvites } from '@/hooks/usePendingInvites';
 import { useUser } from '@/hooks/useUser';
 import { apiFetch } from '@/lib/api';
 import { formatDateTime } from '@/lib/tasks';
-import { validateInvite } from '@/lib/validation/invite';
 import styles from './GroupInvites.module.css';
 
 function isGroupGone(result) {
   return result.status === 404 && result.error?.message === 'Grupo não encontrado.';
 }
 
-/** Convidar por username e acompanhar/cancelar convites pendentes. Só para OWNER e ADMIN. */
-export default function GroupInvites({ groupId }) {
+/**
+ * Convites pendentes do grupo, com cancelamento. Só para OWNER e ADMIN; some quando não há nenhum.
+ * `pendingInvites` é o retorno de `usePendingInvites` (o botão de convidar fica na lista de membros).
+ */
+export default function GroupInvites({ groupId, pendingInvites }) {
   const router = useRouter();
   const titleId = useId();
-  const { invites, status, error, reload } = usePendingInvites(groupId);
+  const { invites, status, error, reload } = pendingInvites;
   const { reload: reloadUser } = useUser();
 
-  const [username, setUsername] = useState('');
-  const [fieldError, setFieldError] = useState();
   const [apiError, setApiError] = useState(null);
-  const [sent, setSent] = useState(null);
-  const [pending, setPending] = useState(false);
   const [toCancel, setToCancel] = useState(null);
   const [cancelingId, setCancelingId] = useState(null);
   const pendingRef = useRef(false);
-  const inputRef = useRef(null);
   const bannerRef = useRef(null);
   const cancelButtonRefs = useRef({});
 
@@ -58,41 +51,6 @@ export default function GroupInvites({ groupId }) {
     showBanner(result.error);
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    if (pendingRef.current) return;
-
-    const { data, fieldErrors } = validateInvite({ username });
-    setFieldError(fieldErrors.username);
-    setApiError(null);
-    setSent(null);
-    if (fieldErrors.username) {
-      inputRef.current?.focus();
-      return;
-    }
-
-    pendingRef.current = true;
-    setPending(true);
-    const result = await apiFetch(`/groups/${groupId}/invites`, { method: 'POST', body: data });
-
-    if (result.status === 401) {
-      router.replace('/login');
-      return;
-    }
-
-    pendingRef.current = false;
-    setPending(false);
-
-    if (result.ok) {
-      setUsername('');
-      setSent(data.username);
-      reload();
-      return;
-    }
-
-    handleFailure(result);
-  }
-
   async function handleCancelClose(gesture) {
     const invite = toCancel;
     setToCancel(null);
@@ -104,7 +62,6 @@ export default function GroupInvites({ groupId }) {
     pendingRef.current = true;
     setCancelingId(invite.id);
     setApiError(null);
-    setSent(null);
 
     const result = await apiFetch(`/groups/${groupId}/invites/${encodeURIComponent(invite.id)}`, {
       method: 'DELETE',
@@ -137,105 +94,64 @@ export default function GroupInvites({ groupId }) {
     handleFailure(result);
   }
 
+  if (status === 'loading' || (status === 'ready' && invites.length === 0)) return null;
+
   return (
     <section aria-labelledby={titleId} className={styles.section}>
-      <Heading as="h2" variant="small" id={titleId}>
-        Convidar pessoas
-      </Heading>
+      {apiError ? (
+        <StatusBanner ref={bannerRef} variant="critical" title={apiError.message}>
+          {apiError.action}
+        </StatusBanner>
+      ) : null}
 
-      <form onSubmit={handleSubmit} noValidate>
-        <Stack gap="normal">
-          {apiError ? (
-            <StatusBanner ref={bannerRef} variant="critical" title={apiError.message}>
-              {apiError.action}
-            </StatusBanner>
-          ) : sent ? (
-            <StatusBanner variant="success" title={`Convite enviado para @${sent}.`}>
-              Ele aparece nos convites pendentes até ser respondido.
-            </StatusBanner>
-          ) : null}
-
-          <div className={styles.formRow}>
-            <div className={styles.fieldWrap}>
-              <FormField
-                ref={inputRef}
-                label="Username"
-                name="username"
-                value={username}
-                error={fieldError}
-                onChange={(event) => {
-                  setUsername(event.target.value);
-                  setFieldError(undefined);
-                }}
-                leadingVisual="@"
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-              />
-            </div>
-            <Button
-              type="submit"
-              variant="primary"
-              size="large"
-              leadingVisual={PersonAddIcon}
-              loading={pending}
-              loadingAnnouncement="Enviando convite"
-              disabled={cancelingId !== null}
-              className={styles.button}
-            >
-              Convidar
-            </Button>
-          </div>
-        </Stack>
-      </form>
-
-      <Heading as="h3" variant="small" className={styles.subheading}>
-        Convites pendentes{status === 'ready' ? ` (${invites.length})` : ''}
-      </Heading>
-
-      {status === 'loading' ? (
-        <LoadingState label="Carregando convites…" />
-      ) : status === 'error' ? (
-        <ErrorState error={error} onRetry={reload} />
-      ) : invites.length === 0 ? (
-        <EmptyState title="Nenhum convite pendente" description="Convide alguém pelo username." />
-      ) : (
-        <ul className={styles.list}>
-          {invites.map((invite) => (
-            <li key={invite.id} className={styles.item}>
-              <span className={styles.info}>
-                <span className={styles.name}>{invite.invitedUser.name}</span>
-                <span className={styles.meta}>@{invite.invitedUser.username}</span>
-                <span className={styles.meta}>
-                  {invite.invitedBy ? `Convidado por ${invite.invitedBy.name}` : 'Convidado'} em{' '}
-                  {formatDateTime(invite.createdAt)}
+      {status === 'error' ? (
+        <>
+          <Heading as="h2" variant="small" id={titleId}>
+            Convites pendentes
+          </Heading>
+          <ErrorState error={error} onRetry={reload} />
+        </>
+      ) : status === 'ready' && invites.length > 0 ? (
+        <>
+          <Heading as="h2" variant="small" id={titleId}>
+            Convites pendentes ({invites.length})
+          </Heading>
+          <ul className={styles.list}>
+            {invites.map((invite) => (
+              <li key={invite.id} className={styles.item}>
+                <span className={styles.info}>
+                  <span className={styles.name}>{invite.invitedUser.name}</span>
+                  <span className={styles.meta}>@{invite.invitedUser.username}</span>
+                  <span className={styles.meta}>
+                    {invite.invitedBy ? `Convidado por ${invite.invitedBy.name}` : 'Convidado'} em{' '}
+                    {formatDateTime(invite.createdAt)}
+                  </span>
                 </span>
-              </span>
-              <Button
-                ref={(node) => {
-                  if (node) {
-                    cancelButtonRefs.current[invite.id] = node;
-                  } else {
-                    delete cancelButtonRefs.current[invite.id];
-                  }
-                }}
-                type="button"
-                variant="danger"
-                leadingVisual={XIcon}
-                loading={cancelingId === invite.id}
-                loadingAnnouncement="Cancelando convite"
-                disabled={pending || (cancelingId !== null && cancelingId !== invite.id)}
-                aria-label={`Cancelar convite de @${invite.invitedUser.username}`}
-                onClick={() => !pendingRef.current && setToCancel(invite)}
-                className={styles.cancel}
-              >
-                Cancelar
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+                <Button
+                  ref={(node) => {
+                    if (node) {
+                      cancelButtonRefs.current[invite.id] = node;
+                    } else {
+                      delete cancelButtonRefs.current[invite.id];
+                    }
+                  }}
+                  type="button"
+                  variant="danger"
+                  leadingVisual={XIcon}
+                  loading={cancelingId === invite.id}
+                  loadingAnnouncement="Cancelando convite"
+                  disabled={cancelingId !== null && cancelingId !== invite.id}
+                  aria-label={`Cancelar convite de @${invite.invitedUser.username}`}
+                  onClick={() => !pendingRef.current && setToCancel(invite)}
+                  className={styles.cancel}
+                >
+                  Cancelar
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
 
       {toCancel ? (
         <ConfirmationDialog

@@ -1,0 +1,29 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--base-size-8);
+  /* O Header do Primer já tem 8px: somados, o título alinha com o corpo (16px). */
+  padding-left: var(--base-size-8);
+}
+
+.close {
+  /* Alvo de toque de 44px (o `IconButton size="large"` do Primer tem 40px). */
+  --control-large-size: 2.75rem;
+
+  flex-shrink: 0;
+}
+
+.subtitle {
+  padding-left: var(--base-size-8);
+}
+
+.button {
+  /* Alvo de toque de 44px (o `large` do Primer tem 40px). */
+  --control-large-size: 2.75rem;
+}
+
+/* Classe repetida: vence a regra do Primer (`.prc-Button-ButtonBase`), que tem a mesma especificidade. */
+.button.button {
+  width: 100%;
+}

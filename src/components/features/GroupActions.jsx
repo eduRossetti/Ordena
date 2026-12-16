@@ -1,31 +1,27 @@
 'use client';
 
-import { PencilIcon, SignOutIcon, TrashIcon } from '@primer/octicons-react';
-import { Button, ConfirmationDialog, Heading, LinkButton } from '@primer/react';
+import { GearIcon, PencilIcon, SignOutIcon, TrashIcon } from '@primer/octicons-react';
+import { ActionList, ActionMenu, ConfirmationDialog, IconButton } from '@primer/react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useId, useRef, useState } from 'react';
-import StatusBanner from '@/components/ui/StatusBanner';
+import { useRef, useState } from 'react';
 import { useUser } from '@/hooks/useUser';
 import { apiFetch } from '@/lib/api';
 import { canDeleteGroup, canEditGroup } from '@/lib/groups';
 import styles from './GroupActions.module.css';
 
 /**
- * Ciclo de vida do grupo: editar (dono/administrador), sair (todos) e apagar (só o dono).
- * Depois de sair ou apagar, o `membership` vira `null` e a pessoa volta às boas-vindas.
+ * Engrenagem do cabeçalho com o ciclo de vida do grupo: editar (dono/administrador), sair (todos) e
+ * apagar (só o dono). Depois de sair ou apagar, o `membership` vira `null` e a pessoa volta às
+ * boas-vindas. Falhas da API vão para `onError` (a tela mostra o aviso).
  */
-export default function GroupActions({ groupId, role, memberCount }) {
+export default function GroupActions({ groupId, role, memberCount, onError, onClearError }) {
   const router = useRouter();
-  const titleId = useId();
   const { user, reload: reloadUser } = useUser();
   const [dialog, setDialog] = useState(null);
   const [pending, setPending] = useState(null);
-  const [error, setError] = useState(null);
   const pendingRef = useRef(false);
-  const bannerRef = useRef(null);
-  const leaveRef = useRef(null);
-  const deleteRef = useRef(null);
+  const menuButtonRef = useRef(null);
 
   // Dono sozinho: sair apaga o grupo (a API faz isso). Dono com outras pessoas: a API devolve 409.
   const ownerAlone = role === 'OWNER' && memberCount <= 1;
@@ -34,7 +30,7 @@ export default function GroupActions({ groupId, role, memberCount }) {
     if (pendingRef.current) return;
     pendingRef.current = true;
     setPending(kind);
-    setError(null);
+    onClearError?.();
 
     const result = await request();
 
@@ -54,14 +50,13 @@ export default function GroupActions({ groupId, role, memberCount }) {
     pendingRef.current = false;
     setPending(null);
     if (result.status === 403) reloadUser();
-    setError(result.error);
-    requestAnimationFrame(() => bannerRef.current?.focus());
+    onError?.(result.error);
   }
 
-  function handleClose(kind, ref, gesture) {
+  function handleClose(kind, gesture) {
     setDialog(null);
-    // O dialog é desmontado: devolve o foco ao botão que o abriu.
-    requestAnimationFrame(() => ref.current?.focus());
+    // O dialog é desmontado: devolve o foco ao botão da engrenagem.
+    requestAnimationFrame(() => menuButtonRef.current?.focus());
     if (gesture !== 'confirm') return;
 
     if (kind === 'leave') {
@@ -75,66 +70,53 @@ export default function GroupActions({ groupId, role, memberCount }) {
   }
 
   return (
-    <section aria-labelledby={titleId} className={styles.section}>
-      <Heading as="h2" variant="small" id={titleId}>
-        Gerenciar grupo
-      </Heading>
-
-      {error ? (
-        <StatusBanner ref={bannerRef} variant="critical" title={error.message}>
-          {error.action}
-        </StatusBanner>
-      ) : null}
-
-      <div className={styles.actions}>
-        {canEditGroup(role) ? (
-          <LinkButton
-            as={NextLink}
-            href="/group/edit"
-            size="large"
-            leadingVisual={PencilIcon}
-            className={styles.button}
-          >
-            Editar grupo
-          </LinkButton>
-        ) : null}
-
-        <Button
-          ref={leaveRef}
-          type="button"
-          size="large"
-          leadingVisual={SignOutIcon}
-          loading={pending === 'leave'}
-          loadingAnnouncement="Saindo do grupo"
-          disabled={pending !== null && pending !== 'leave'}
-          onClick={() => !pendingRef.current && setDialog('leave')}
-          className={styles.button}
-        >
-          Sair do grupo
-        </Button>
-
-        {canDeleteGroup(role) ? (
-          <Button
-            ref={deleteRef}
+    <>
+      <ActionMenu>
+        <ActionMenu.Anchor>
+          <IconButton
+            ref={menuButtonRef}
             type="button"
-            variant="danger"
+            icon={GearIcon}
+            variant="invisible"
             size="large"
-            leadingVisual={TrashIcon}
-            loading={pending === 'delete'}
-            loadingAnnouncement="Apagando grupo"
-            disabled={pending !== null && pending !== 'delete'}
-            onClick={() => !pendingRef.current && setDialog('delete')}
+            aria-label="Gerenciar grupo"
+            disabled={pending !== null}
+            tooltipDirection="sw"
             className={styles.button}
-          >
-            Apagar grupo
-          </Button>
-        ) : null}
-      </div>
+          />
+        </ActionMenu.Anchor>
+        <ActionMenu.Overlay width="medium" align="end">
+          <ActionList>
+            {canEditGroup(role) ? (
+              <ActionList.LinkItem as={NextLink} href="/group/edit">
+                <ActionList.LeadingVisual>
+                  <PencilIcon />
+                </ActionList.LeadingVisual>
+                Editar grupo
+              </ActionList.LinkItem>
+            ) : null}
+            <ActionList.Item onSelect={() => setDialog('leave')}>
+              <ActionList.LeadingVisual>
+                <SignOutIcon />
+              </ActionList.LeadingVisual>
+              Sair do grupo
+            </ActionList.Item>
+            {canDeleteGroup(role) ? (
+              <ActionList.Item variant="danger" onSelect={() => setDialog('delete')}>
+                <ActionList.LeadingVisual>
+                  <TrashIcon />
+                </ActionList.LeadingVisual>
+                Apagar grupo
+              </ActionList.Item>
+            ) : null}
+          </ActionList>
+        </ActionMenu.Overlay>
+      </ActionMenu>
 
       {dialog === 'leave' ? (
         <ConfirmationDialog
           title={ownerAlone ? 'Sair e apagar o grupo?' : 'Sair do grupo?'}
-          onClose={(gesture) => handleClose('leave', leaveRef, gesture)}
+          onClose={(gesture) => handleClose('leave', gesture)}
           confirmButtonContent={ownerAlone ? 'Sair e apagar' : 'Sair'}
           confirmButtonType="danger"
           cancelButtonContent="Cancelar"
@@ -150,7 +132,7 @@ export default function GroupActions({ groupId, role, memberCount }) {
       {dialog === 'delete' ? (
         <ConfirmationDialog
           title="Apagar o grupo?"
-          onClose={(gesture) => handleClose('delete', deleteRef, gesture)}
+          onClose={(gesture) => handleClose('delete', gesture)}
           confirmButtonContent="Apagar grupo"
           confirmButtonType="danger"
           cancelButtonContent="Cancelar"
@@ -161,6 +143,6 @@ export default function GroupActions({ groupId, role, memberCount }) {
           </p>
         </ConfirmationDialog>
       ) : null}
-    </section>
+    </>
   );
 }

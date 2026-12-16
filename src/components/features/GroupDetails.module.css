@@ -17,11 +17,18 @@
   min-width: 0;
 }
 
-.invitesBlock {
-  min-width: 0;
+.membersHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--base-size-12);
 }
 
-.actionsBlock {
+.inviteButton {
+  flex-shrink: 0;
+}
+
+.invitesBlock {
   min-width: 0;
 }
 
@@ -85,6 +92,14 @@
   gap: var(--base-size-4);
 }
 
+/* Reserva a largura do botão "..." (44px) mesmo sem ele, para alinhar os cargos entre as linhas. */
+.actionSlot {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  min-width: 2.75rem;
+}
+
 @media (min-width: 48rem) {
   .container {
     padding-top: var(--base-size-24);
@@ -118,12 +133,11 @@
 
   .infoBlock,
   .members,
-  .invitesBlock,
-  .actionsBlock {
+  .invitesBlock {
     align-self: start;
   }
 
-  /* Sem convites: membros à esquerda; informações e ações do grupo à direita. */
+  /* Sem convites: membros à esquerda; informações do grupo à direita. */
   .members {
     grid-column: 1;
     grid-row: 1 / -1;
@@ -134,14 +148,9 @@
     grid-row: 1;
   }
 
-  .actionsBlock {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  /* Com convites: informações e membros à esquerda; convites e ações à direita. */
+  /* Com convites: informações e membros à esquerda; convites à direita. */
   .withInvites {
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto 1fr;
   }
 
   .withInvites .infoBlock {
@@ -151,16 +160,11 @@
 
   .withInvites .members {
     grid-column: 1;
-    grid-row: 2 / -1;
+    grid-row: 2;
   }
 
   .withInvites .invitesBlock {
     grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-
-  .withInvites .actionsBlock {
-    grid-column: 2;
-    grid-row: 3;
+    grid-row: 1 / -1;
   }
 }
