@@ -20,8 +20,9 @@ Carregados globalmente em `src/app/globals.css` (`functional/themes/dark.css` + 
 | `--bgColor-accent-muted`                            | Fundo de destaque suave (selecionado)                       |
 | `--button-primary-bgColor-rest`                     | Ação principal (gerenciada pelo `Button variant="primary"`) |
 | `--fgColor-success` / `--bgColor-success-muted`     | Concluído, sucesso                                          |
-| `--fgColor-attention` / `--bgColor-attention-muted` | Em andamento, prioridade média, atenção                     |
+| `--fgColor-attention` / `--bgColor-attention-muted` | Prioridade baixa, atenção                                   |
 | `--fgColor-danger` / `--bgColor-danger-muted`       | Erro, prioridade alta, ações destrutivas                    |
+| `--fgColor-severe` / `--bgColor-severe-muted`       | Prioridade média                                            |
 | `--fgColor-done` / `--bgColor-done-muted`           | Reservado (ex.: convite aceito)                             |
 | `--focus-outlineColor`                              | Anel de foco acessível                                      |
 | `--base-size-*`                                     | Espaçamentos (`4`, `8`, `12`, `16`, `24`, `32`…)            |
@@ -33,8 +34,8 @@ Carregados globalmente em `src/app/globals.css` (`functional/themes/dark.css` + 
 | ------------------- | --------- | ---------------- |
 | Tarefa `TODO`       | A fazer   | `muted`          |
 | Tarefa `DONE`       | Feita     | `success`        |
-| Prioridade `LOW`    | Baixa     | `muted`          |
-| Prioridade `MEDIUM` | Média     | `attention`      |
+| Prioridade `LOW`    | Baixa     | `attention`      |
+| Prioridade `MEDIUM` | Média     | `severe`         |
 | Prioridade `HIGH`   | Alta      | `danger`         |
 | Convite `PENDING`   | Pendente  | `accent`         |
 | Convite `ACCEPTED`  | Aceito    | `success`        |

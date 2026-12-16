@@ -24,8 +24,8 @@ export const PRIORITY_LABELS = {
 };
 
 export const PRIORITY_VARIANTS = {
-  LOW: 'secondary',
-  MEDIUM: 'attention',
+  LOW: 'attention',
+  MEDIUM: 'severe',
   HIGH: 'danger',
 };
 

@@ -13,16 +13,20 @@ export default function GroupPage() {
 
   return (
     <>
-      <PageHeader title="Grupo" />
-
-      {status === 'loading' ? (
-        <LoadingState />
-      ) : status === 'error' ? (
-        <ErrorState error={error} onRetry={reload} />
-      ) : groupId ? (
+      {groupId && status === 'ready' ? (
+        // O cabeçalho (com a engrenagem do grupo) é renderizado pelo `GroupDetails`.
         <GroupDetails groupId={groupId} userId={user.id} />
       ) : (
-        <WelcomeState />
+        <>
+          <PageHeader title="Grupo" />
+          {status === 'loading' ? (
+            <LoadingState />
+          ) : status === 'error' ? (
+            <ErrorState error={error} onRetry={reload} />
+          ) : (
+            <WelcomeState />
+          )}
+        </>
       )}
     </>
   );

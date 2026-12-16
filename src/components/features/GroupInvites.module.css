@@ -5,33 +5,9 @@
   gap: var(--base-size-12);
 }
 
-.subheading {
-  margin-top: var(--base-size-8);
-}
-
-.formRow {
-  display: flex;
-  flex-direction: column;
-  gap: var(--base-size-12);
-}
-
-.fieldWrap {
-  min-width: 0;
-  flex: 1;
-}
-
-.button,
 .cancel {
   /* Alvo de toque de 44px (o `large` do Primer tem 40px). */
   --control-large-size: 2.75rem;
-}
-
-/* Classe repetida: vence a regra do Primer (`.prc-Button-ButtonBase`), que tem a mesma especificidade. */
-.button.button {
-  width: 100%;
-}
-
-.cancel {
   min-height: var(--base-size-44);
   flex-shrink: 0;
 }
@@ -80,18 +56,4 @@
   margin: 0;
   word-break: break-word;
   overflow-wrap: anywhere;
-}
-
-@media (48rem <= width < 64rem) {
-  .formRow {
-    flex-direction: row;
-    align-items: flex-start;
-  }
-
-  .button.button {
-    width: auto;
-    flex-shrink: 0;
-    /* Alinha o botão com o campo abaixo do rótulo do FormControl (20px + 4px). */
-    margin-top: var(--base-size-24);
-  }
 }
