@@ -4,9 +4,3 @@ coverage
 package-lock.json
 infra/prisma/generated
 infra/prisma/migrations
-# skills de terceiros (hash no skills-lock.json): não reformatar
-.agents/skills/frontend-design
-.agents/skills/receiving-code-review
-.agents/skills/systematic-debugging
-.agents/skills/test-driven-development
-.agents/skills/verification-before-completion
