@@ -3,12 +3,13 @@
 import { Button, Link, Stack, Text } from '@primer/react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import FormField from '@/components/ui/FormField';
 import PasswordField from '@/components/ui/PasswordField';
 import StatusBanner from '@/components/ui/StatusBanner';
 import { apiFetch } from '@/lib/api';
 import { SIGNUP_EMAIL_KEY } from '@/lib/session-storage-keys';
+import { clearCachedUser } from '@/lib/userCache';
 import { validateSignup } from '@/lib/validation/user';
 import styles from './AuthForm.module.css';
 
@@ -23,6 +24,11 @@ export default function SignupForm() {
   const [pending, setPending] = useState(false);
   const formRef = useRef(null);
   const alertRef = useRef(null);
+
+  // Quem chega aqui não tem sessão (ou vai trocar de conta): o usuário guardado é de outra sessão.
+  useEffect(() => {
+    clearCachedUser();
+  }, []);
 
   function focusField(name) {
     formRef.current?.elements.namedItem(name)?.focus();

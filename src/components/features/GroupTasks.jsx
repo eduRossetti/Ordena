@@ -9,6 +9,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingState from '@/components/ui/LoadingState';
 import { useTasks } from '@/hooks/useTasks';
+import { isGroupUnavailable, useAwaitingUser } from '@/hooks/useUser';
 import { DEFAULT_STATUS_FILTER, filterMine, parseStatusFilter } from '@/lib/tasks';
 import styles from './GroupTasks.module.css';
 
@@ -22,6 +23,11 @@ export default function GroupTasks({ groupId, userId }) {
   const { status, tasks, error, refreshing, reload } = useTasks(groupId, {
     status: statusFilter,
   });
+
+  // 403/404 com o usuário só do cache: o grupo salvo pode ter ficado para trás. O `/user` em curso
+  // corrige (outro grupo ou `WelcomeState`); mostrar o erro agora seria um falso alarme.
+  const awaitingUser = useAwaitingUser();
+  const groupMayBeStale = status === 'error' && awaitingUser && isGroupUnavailable(error);
 
   const visibleTasks = mineOnly ? filterMine(tasks, userId) : tasks;
 
@@ -56,7 +62,7 @@ export default function GroupTasks({ groupId, userId }) {
         onMineChange={handleMineChange}
       />
 
-      {status === 'loading' ? (
+      {status === 'loading' || groupMayBeStale ? (
         <LoadingState />
       ) : status === 'error' ? (
         <ErrorState error={error} onRetry={reload} />
