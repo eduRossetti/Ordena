@@ -14,7 +14,7 @@ Cobertura: o `coverageThreshold` do `jest.config.mjs` impõe um piso de linhas e
 - Um arquivo por método HTTP, como no clone-tabnews: `status/get.test.js`, `status/post.test.js`.
 - Chame o handler exportado pelo `route.js` direto: `GET(new Request('http://localhost/api/v1/...'), { params: Promise.resolve({ groupId }) })` (no Next 16 `params` é Promise). Asserte `response.status` e o corpo com `toEqual` (o recurso direto, ou o erro `{ name, message, action, statusCode }`).
 - Banco `ordena_test` (`tests/integration/setup-env.js`). O `global-setup.js` aplica as migrations sozinho antes da suíte. `disconnect-prisma.js` desconecta o Prisma. `npm test` roda com `--runInBand`: arquivos compartilham o mesmo banco, então nunca remova isso sem isolar os dados.
-- Dados: helpers compartilhados vão em `tests/orchestrator.js` (crie quando surgirem: `clearDatabase`, `createUser`, `createGroup`...). Cada arquivo prepara o que precisa no `beforeAll`/`beforeEach`.
+- Dados: use os helpers de `tests/orchestrator.js` (`clearDatabase`, `createUser`, `createSession`, `createGroup`, `addMember`, `createInvite`, `createTask`); helper novo e compartilhado vai lá. Cada arquivo prepara o que precisa no `beforeAll`/`beforeEach`.
 - Exemplos: `tests/integration/api/v1/status/`.
 
 ## Unit (`tests/unit/**.test.js`)
