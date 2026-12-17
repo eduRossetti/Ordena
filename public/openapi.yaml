@@ -169,7 +169,7 @@ paths:
       tags: [Sessões]
       summary: Login
       description: |
-        Valida e-mail e senha e abre uma sessão. Os tokens vêm só nos cookies `access_token` e
+        Valida e-mail ou username e senha e abre uma sessão. Os tokens vêm só nos cookies `access_token` e
         `refresh_token` (`Set-Cookie`); o corpo traz o usuário e quando o token de acesso expira.
       security: []
       requestBody:
@@ -191,7 +191,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          description: E-mail ou senha não conferem.
+          description: Credenciais não conferem.
           content:
             application/json:
               schema:
@@ -199,7 +199,7 @@ paths:
               example:
                 name: UnauthorizedError
                 message: Dados de autenticação não conferem.
-                action: Verifique o e-mail e a senha enviados.
+                action: Verifique o e-mail ou username e a senha enviados.
                 statusCode: 401
         '500':
           $ref: '#/components/responses/InternalServerError'
@@ -1094,16 +1094,25 @@ components:
 
     LoginInput:
       type: object
-      required: [email, password]
+      required: [password]
       properties:
+        identifier:
+          type: string
+          minLength: 1
+          maxLength: 254
+          description: E-mail ou username. Com `@` é tratado como e-mail; sem, como username.
+          examples: [maria@exemplo.com, maria_silva]
         email:
           type: string
-          format: email
-          example: maria@exemplo.com
+          deprecated: true
+          description: Nome antigo de `identifier`, aceito por compatibilidade. Ignorado se `identifier` vier.
         password:
           type: string
           format: password
           maxLength: 72
+      anyOf:
+        - required: [identifier]
+        - required: [email]
 
     ChangePasswordInput:
       type: object

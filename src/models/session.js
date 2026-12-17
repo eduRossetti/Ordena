@@ -11,14 +11,34 @@ import {
 import password from '@/models/password';
 import user from '@/models/user';
 
-// Espelhado em src/lib/validation/user.js (validação do formulário). Mude os dois juntos.
-const loginSchema = z.object({
-  email: z.email('Informe um e-mail válido.'),
-  password: z
-    .string({ error: 'Informe a senha.' })
-    .min(1, 'Informe a senha.')
-    .max(72, 'A senha deve ter de 8 a 72 caracteres.'),
-});
+// Espelhado em src/lib/validation/user.js (validação do formulário, mais estrita no formato).
+const identifierSchema = z
+  .string({ error: 'Informe o e-mail ou username.' })
+  .trim()
+  .toLowerCase()
+  .min(1, 'Informe o e-mail ou username.')
+  .max(254, 'Informe o e-mail ou username.');
+
+// `email` é o nome antigo do campo (bundles em cache do PWA ainda o enviam).
+const loginSchema = z.preprocess(
+  (input) =>
+    input && typeof input === 'object' && input.identifier === undefined
+      ? { ...input, identifier: input.email }
+      : input,
+  z.object({
+    identifier: identifierSchema,
+    password: z
+      .string({ error: 'Informe a senha.' })
+      .min(1, 'Informe a senha.')
+      .max(72, 'A senha deve ter de 8 a 72 caracteres.'),
+  }),
+);
+
+function findAccount(identifier) {
+  return identifier.includes('@')
+    ? user.findOneByEmailWithHash(identifier)
+    : user.findOneByUsernameWithHash(identifier);
+}
 
 // Hash descartável: compara mesmo sem usuário, para igualar o tempo de resposta.
 let dummyHashPromise;
@@ -30,7 +50,7 @@ function getDummyHash() {
 function invalidCredentials() {
   return new UnauthorizedError({
     message: 'Dados de autenticação não conferem.',
-    action: 'Verifique o e-mail e a senha enviados.',
+    action: 'Verifique o e-mail ou username e a senha enviados.',
   });
 }
 
@@ -56,9 +76,9 @@ async function issueTokens(db, account) {
 }
 
 async function create(input) {
-  const { email, password: plainPassword } = loginSchema.parse(input);
+  const { identifier, password: plainPassword } = loginSchema.parse(input);
 
-  const account = await user.findOneByEmailWithHash(email);
+  const account = await findAccount(identifier);
   const passwordHash = account?.passwordHash ?? (await getDummyHash());
   const matches = await password.compare(plainPassword, passwordHash);
   if (!account || !matches) throw invalidCredentials();

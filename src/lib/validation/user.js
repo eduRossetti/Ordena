@@ -2,8 +2,9 @@
  * Validação no navegador dos formulários de cadastro, login e troca de senha.
  *
  * Espelha `createSchema` e `changePasswordSchema` (src/models/user.js) e `loginSchema`
- * (src/models/session.js):
- * mudou uma regra ou mensagem lá, mude aqui também. A API continua sendo quem decide;
+ * (src/models/session.js): mudou uma regra ou mensagem lá, mude aqui também. No login, o
+ * front é mais estrito de propósito (valida o formato de e-mail ou username antes de enviar,
+ * enquanto a API trata formato inválido como 401 genérico). A API continua sendo quem decide;
  * isto só antecipa o erro para mostrá-lo no campo.
  */
 
@@ -78,11 +79,25 @@ export function validateSignup(values = {}) {
   return { data, fieldErrors };
 }
 
+function identifierError(identifier) {
+  if (!identifier) return 'Informe o e-mail ou username.';
+  if (identifier.includes('@')) {
+    return EMAIL_PATTERN.test(identifier) ? undefined : 'Informe um e-mail válido.';
+  }
+  if (identifier.length < 3 || identifier.length > 30 || !USERNAME_PATTERN.test(identifier)) {
+    return 'Informe um username válido.';
+  }
+  return undefined;
+}
+
 export function validateLogin(values = {}) {
-  const data = { email: normalizeEmail(values.email), password: asString(values.password) };
+  const data = {
+    identifier: asString(values.identifier).trim().toLowerCase(),
+    password: asString(values.password),
+  };
 
   const fieldErrors = collectErrors({
-    email: emailError(data.email),
+    identifier: identifierError(data.identifier),
     password: currentPasswordError(data.password),
   });
 

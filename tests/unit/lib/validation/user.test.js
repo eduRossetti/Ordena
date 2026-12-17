@@ -95,27 +95,42 @@ describe('validateSignup', () => {
 
 describe('validateLogin', () => {
   test('aceita e-mail e senha, com trim e minúsculas no e-mail', () => {
-    const { fieldErrors, data } = validateLogin({ email: ' Maria@Example.com ', password: 'x' });
+    const { fieldErrors, data } = validateLogin({
+      identifier: ' Maria@Example.com ',
+      password: 'x',
+    });
     expect(fieldErrors).toEqual({});
-    expect(data).toEqual({ email: 'maria@example.com', password: 'x' });
+    expect(data).toEqual({ identifier: 'maria@example.com', password: 'x' });
+  });
+
+  test('aceita username e senha, com trim e minúsculas no username', () => {
+    const { fieldErrors, data } = validateLogin({ identifier: ' MARIA_1 ', password: 'x' });
+    expect(fieldErrors).toEqual({});
+    expect(data).toEqual({ identifier: 'maria_1', password: 'x' });
   });
 
   test('aponta campos vazios', () => {
-    expect(validateLogin({ email: '', password: '' }).fieldErrors).toEqual({
-      email: 'Informe o e-mail.',
+    expect(validateLogin({ identifier: '', password: '' }).fieldErrors).toEqual({
+      identifier: 'Informe o e-mail ou username.',
       password: 'Informe a senha.',
     });
   });
 
-  test('e-mail inválido', () => {
-    expect(validateLogin({ email: 'maria', password: 'x' }).fieldErrors).toEqual({
-      email: 'Informe um e-mail válido.',
+  test('e-mail inválido quando contém @', () => {
+    expect(validateLogin({ identifier: 'maria@', password: 'x' }).fieldErrors).toEqual({
+      identifier: 'Informe um e-mail válido.',
+    });
+  });
+
+  test.each(['ma', 'maria-silva', 'a'.repeat(31)])('username inválido %p', (identifier) => {
+    expect(validateLogin({ identifier, password: 'x' }).fieldErrors).toEqual({
+      identifier: 'Informe um username válido.',
     });
   });
 
   test('senha acima de 72 caracteres', () => {
     expect(
-      validateLogin({ email: 'maria@example.com', password: 'a'.repeat(73) }).fieldErrors,
+      validateLogin({ identifier: 'maria@example.com', password: 'a'.repeat(73) }).fieldErrors,
     ).toEqual({ password: 'A senha deve ter de 8 a 72 caracteres.' });
   });
 });

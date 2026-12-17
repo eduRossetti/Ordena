@@ -29,7 +29,7 @@ async function createUser(overrides = {}) {
 
 // Faz login pelo model e devolve os tokens e a string `Cookie` pronta para a request.
 async function createSession(user) {
-  const tokens = await session.create({ email: user.email, password: user.password });
+  const tokens = await session.create({ identifier: user.email, password: user.password });
   return {
     ...tokens,
     cookie: `access_token=${tokens.accessToken}; refresh_token=${tokens.refreshToken}`,
