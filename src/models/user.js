@@ -123,6 +123,11 @@ function findOneByEmailWithHash(email) {
   return prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
 }
 
+// Uso interno (login): inclui passwordHash. Nunca devolva isto numa resposta.
+function findOneByUsernameWithHash(username) {
+  return prisma.user.findUnique({ where: { username: username.trim().toLowerCase() } });
+}
+
 function wrongCurrentPassword() {
   return new ValidationError({
     message: 'A senha atual não confere.',
@@ -172,6 +177,7 @@ const user = {
   findOneById,
   findAuthenticated,
   findOneByEmailWithHash,
+  findOneByUsernameWithHash,
   publicSelect,
 };
 

@@ -13,11 +13,11 @@ import { clearCachedUser } from '@/lib/userCache';
 import { validateLogin } from '@/lib/validation/user';
 import styles from './AuthForm.module.css';
 
-const FIELDS = ['email', 'password'];
+const FIELDS = ['identifier', 'password'];
 
 export default function LoginForm({ created = false }) {
   const router = useRouter();
-  const [values, setValues] = useState({ email: '', password: '' });
+  const [values, setValues] = useState({ identifier: '', password: '' });
   const [fieldErrors, setFieldErrors] = useState({});
   const [apiError, setApiError] = useState(null);
   const [pending, setPending] = useState(false);
@@ -43,7 +43,7 @@ export default function LoginForm({ created = false }) {
     }
     if (!email) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage só existe no navegador
-    setValues((current) => (current.email ? current : { ...current, email }));
+    setValues((current) => (current.identifier ? current : { ...current, identifier: email }));
     focusField('password');
   }, [created]);
 
@@ -110,19 +110,19 @@ export default function LoginForm({ created = false }) {
           </StatusBanner>
         ) : created ? (
           <StatusBanner variant="success" title="Conta criada.">
-            Entre com seu e-mail e senha.
+            Entre com seu e-mail ou username e a senha.
           </StatusBanner>
         ) : null}
 
         <FormField
-          label="E-mail"
-          type="email"
+          label="E-mail ou username"
+          type="text"
           inputMode="email"
-          autoComplete="email"
+          autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          {...fieldProps('email')}
+          {...fieldProps('identifier')}
         />
         <PasswordField label="Senha" autoComplete="current-password" {...fieldProps('password')} />
 
