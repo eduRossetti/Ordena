@@ -32,7 +32,8 @@ Textos de interface em **pt-BR**; código, rotas e nomes em **inglês**.
 | `npm run test:coverage`                       | Jest com cobertura; falha abaixo do piso de `src/models` e `src/lib` (`coverageThreshold` em `jest.config.mjs`)                      |
 | `npm run lint` · `format:check`               | ESLint · Prettier (`format` corrige)                                                                                                 |
 
-Primeiro uso: `cp .env.example .env && npm install && npm run dev`.
+Primeiro uso: `nvm use && cp .env.example .env && npm install && npm run dev`.
+Exige Node 24.9+ (`.nvmrc`); com versão antiga o Jest aborta avisando.
 O `npm install` instala o Husky (script `prepare`): todo `git commit` roda `lint-staged` (ESLint + Prettier só nos arquivos staged, corrigindo o que der) e é bloqueado se sobrar erro. Não use `--no-verify`; o CI roda as mesmas checagens.
 Scan de segredos: o hook também roda o `gitleaks` se ele estiver instalado na máquina (binário, não é pacote npm; sem ele só avisa). No CI o job `Segredos (Gitleaks)` varre o histórico inteiro, sempre. Exceções (placeholders e dados fictícios) ficam em `.gitleaks.toml`; nunca libere um valor real ali, troque o segredo.
 Se `ordena_test` não existir (volume antigo, o `init.sql` só roda na criação): `npm run db:down -- -v && npm run db:up`.
