@@ -1,5 +1,14 @@
 import nextJest from 'next/jest.js';
 
+// Dependências só ESM (jose, swagger-parser) precisam do require(esm) do Jest, que exige Node 24.9+.
+// Sem esta checagem, um Node antigo falha suíte por suíte com um erro que não aponta a causa.
+const [major, minor] = process.versions.node.split('.').map(Number);
+if (major < 24 || (major === 24 && minor < 9)) {
+  throw new Error(
+    `Os testes exigem Node 24.9 ou mais novo (atual: ${process.versions.node}). Rode \`nvm use\` na raiz do projeto.`,
+  );
+}
+
 const createJestConfig = nextJest({ dir: './' });
 
 const shared = {
