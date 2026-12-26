@@ -24,7 +24,8 @@ description: Cria telas e componentes React do Ordena (PWA mobile-first) que con
 7. Lógica de fetch/estado reutilizável vai para `src/hooks/` (`useTasks`, `useTask`, `useGroup`, `useGroupMembers`, `usePendingInvites`, `useUserInvites`; veja a pasta para as assinaturas).
 8. Trate a resposta de erro (`!result.ok`): mostre `message` e `action` ao usuário; decida o fluxo por `name` (ex.: `UnauthorizedError` → login).
 9. Neste Next, `params`/`searchParams` são Promises (em Server Components, `await`; em Client Components, `use()`). Em dúvida, consulte `node_modules/next/dist/docs/`.
-10. `npm run lint && npm run format`.
+10. Leu `docs/telas.md` antes de começar? Atualize-o só nos casos de "Quando atualizar" no topo dele (não liste telas nem componentes).
+11. `npm run lint && npm run format`.
 
 ## Rotas protegidas
 

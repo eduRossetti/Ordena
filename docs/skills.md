@@ -12,3 +12,4 @@ Política: poucas skills, cada uma com um dono de assunto. Antes de instalar uma
 | `alterar-banco`   | Ordena | Schema Prisma, migration, models afetados                  | Banco          |
 | `criar-tela`      | Ordena | Telas/componentes mobile-first via API                     | Regras de tela |
 | `escrever-testes` | Ordena | Padrões Jest (integration por método, unit de lógica pura) | Testes         |
+| `revisar-mudanca` | Ordena | Revisa o diff contra o que lint e teste não cobrem         | Revisão        |

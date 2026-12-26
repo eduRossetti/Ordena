@@ -121,7 +121,7 @@ A `main` é protegida: só entra por PR com os checks do CI (`Lint e formataçã
 
 User (`username` único) · Session · Group · GroupMember (1 grupo por usuário, role OWNER/ADMIN/MEMBER, 1 OWNER por grupo) · GroupInvite (convite por username: PENDING/ACCEPTED/DECLINED/CANCELED, 1 pendente por pessoa+grupo) · Task (TODO/DONE, prioridade LOW/MEDIUM/HIGH, `recurrenceDays` opcional de `Weekday[]` para recorrência semanal em `America/Sao_Paulo`) · TaskAssignee (N:N, várias pessoas por tarefa) · TaskCompletion (conclusões por dia de tarefas recorrentes).
 Schema completo em `infra/prisma/schema.prisma`; regras de permissão, models (`group`, `invite`, `task`) e rotas em `/api/v1` detalhados em `docs/arquitetura.md`.
-Login por e-mail ou username + senha (`bcryptjs`) com JWT (`jose`) e refresh token em `sessions` (ver "Usuário autenticado"). Telas: `/signup` e `/login` em `(auth)` (em card no desktop `>= 48rem`); área logada em `(app)` responsiva com barra inferior fixa (`BottomNav`) no celular (`< 48rem`) e menu lateral fixo (`SideNav`) a partir de `48rem` entre `/` (Tarefas, com cabeçalho `TasksHeader` com botão "+" no celular / "Nova tarefa" no desktop quando há grupo e sino `NotificationBell` à direita com contador de convites pendentes via `useUserInvites` abrindo `InvitesDialog`, listagem via `useTasks` em cards no celular e lista horizontal estilo GitHub Issues em `>= 48rem`, com filtros na URL `?status=` (`TODO`, `DONE`, `RECURRING` / "Recorrentes") e `?mine=1`, `/tasks/new` com `TaskForm` e `WeekdayPicker`, `/tasks/[taskId]` com detalhe da tarefa em 2 colunas em `>= 64rem`, mudança de status e ações de editar/apagar via `useTask`, `TaskDetail`, `TaskStatusButton` e `TaskManageActions`, e `/tasks/[taskId]/edit` com `TaskForm`), `/group` (Grupo, em 2 colunas em `>= 64rem` com `GroupDetails` (lista de membros com `MemberActions`: remover, promover/rebaixar e transferir a posse conforme o cargo; `GroupActions`: engrenagem no cabeçalho com menu para editar, sair e apagar o grupo) e, para OWNER/ADMIN, botão "Convidar" ao lado de "Membros" que abre `InviteMemberDialog` (convite por username) e `GroupInvites` para cancelar pendentes (só aparece com convite pendente) via `usePendingInvites`; além de `/group/new` para criação de grupo e `/group/edit` com `EditGroupForm`) e `/profile` (Perfil, com `ProfileInfo` (dados da conta e cargo no grupo), botão que abre o modal `ChangePasswordDialog` (com `ChangePasswordForm`) e `LogoutButton`). Sem grupo (`membership === null`), `/`, `/tasks/new`, `/tasks/[taskId]`, `/tasks/[taskId]/edit`, `/group` e `/group/edit` exibem `WelcomeState` com acesso a `/group/new` e aviso sobre o sino. O layout de `(app)` monta `UserProvider`, que busca `GET /api/v1/user` uma vez (enquanto ele não chega, usa o último usuário salvo no `localStorage` por `src/lib/userCache.js`, para as telas já buscarem tarefas e grupo em paralelo; o cache é validado campo a campo, expira em 7 dias e é limpo no logout, ao abrir `/login` ou `/signup`, em 401 e em todo `reload()`; mudou o formato de `GET /user`, suba `VERSION` e atualize `pickPublic`. Enquanto o usuário vem só do cache, 403/404 de grupo viram "carregando" (`useAwaitingUser`) e, se o `/user` falhar, `UserStaleNotice` avisa e oferece tentar de novo), redireciona para `/login` em 401 não renovável e expõe `{ status, user, error, reload }` via `useUser()` (`src/hooks/useUser.js`); componentes reutilizáveis de estado ficam em `src/components/ui/` (`LoadingState`, `EmptyState`, `ErrorState`). `src/proxy.js` (proxy do Next, antigo middleware) protege toda tela, exceto `/login`, `/signup`, `/refresh` e `/api-docs` (Swagger UI da API; `/openapi.yaml` fica fora do `matcher`) (APIs, `_next` e assets ficam fora; `/api/v1` responde 401 sozinha). Sem JWT de acesso válido, redireciona para `/refresh?next=<tela>`, que renova a sessão com o refresh token (só ali o navegador o envia, por causa do `Path=/api/v1/sessions`) e volta à tela; se falhar, vai para `/login`. Tela nova já nasce protegida; para abri-la a deslogados, inclua o caminho em `PUBLIC_PATHS`. O refresh também é automático nas chamadas de API: `apiFetch` renova e repete uma vez ao receber 401 (veja `src/lib/api.js`).
+Login por e-mail ou username + senha (`bcryptjs`) com JWT (`jose`) e refresh token em `sessions` (ver "Usuário autenticado"). O que não é óbvio nas telas (cache do usuário, estado sem grupo) está em `docs/telas.md`: **leia antes de mexer em tela**. Essencial: `src/proxy.js` protege toda tela nova; para abri-la a deslogados, inclua o caminho em `PUBLIC_PATHS`. Sem grupo, as telas de tarefa e grupo mostram `WelcomeState`.
 
 ## Convenções
 
@@ -139,6 +139,7 @@ Login por e-mail ou username + senha (`bcryptjs`) com JWT (`jose`) e refresh tok
 2. Mudou o schema → migration criada e commitada (nunca editar migration já aplicada). Se ela remove/renomeia algo, está dividida em duas etapas (skill `alterar-banco`).
 3. Endpoint novo → um teste de integração por método, segue o padrão controller → model e está documentado em `public/openapi.yaml`.
 4. Sem segredos no git (`.env` é local; só `.env.example` é versionado).
+5. Mudou código: a skill `revisar-mudanca` foi rodada sobre o diff e o resultado, relatado.
 
 ## Skills (`.agents/skills/`)
 
@@ -152,8 +153,20 @@ Hoje só existem skills próprias do Ordena (inventário em `docs/skills.md`):
 - `alterar-banco` — mudar `schema.prisma`, migration, models e rotas afetados.
 - `criar-tela` — telas/componentes mobile-first consumindo a API.
 - `escrever-testes` — padrões de Jest (integration por método e unit de lógica pura).
+- `revisar-mudanca` — revisão do diff contra as regras que lint e teste não cobrem.
 
 **Antes de instalar qualquer skill de terceiro:** leia o `SKILL.md` inteiro, confira se contradiz este arquivo ou outra skill, e registre-a em `docs/skills.md`. Só instale o que o usuário aprovou. Depois de instalar (`npx skills add`), confira que `.claude/skills` continua sendo link (`ls -la .claude`) e que não surgiu cópia. Em conflito, vale esta ordem: **AGENTS.md > skills do Ordena > skills de terceiros**.
+
+## Pare e pergunte
+
+Antes de fazer qualquer item abaixo, explique o que pretende e **espere a aprovação do usuário**. Um pedido genérico ("faça a feature") não aprova nenhum deles.
+
+- Instalar, remover ou subir a versão principal de uma dependência.
+- Apagar ou alterar dados em massa, incluindo `db:seed`, `dev:stop` e `db:down -- -v` (todos apagam o banco de dev).
+- Migration que remove, renomeia ou troca o tipo de coluna ou tabela.
+- Mudar autenticação, sessão, cookies, `src/proxy.js` ou quem pode fazer o quê (ver o mapa de permissões em `docs/arquitetura.md`).
+- Quebrar o contrato da API (remover ou renomear rota, campo ou status).
+- Afrouxar um guardrail: regra de lint, piso de cobertura, teste existente, hook, CI ou `.gitleaks.toml`.
 
 ## Regras de trabalho
 
