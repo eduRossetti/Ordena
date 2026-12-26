@@ -442,19 +442,23 @@ describe('PATCH /api/v1/groups/[groupId]/tasks/[taskId]', () => {
     const member = await orchestrator.createUser();
     const group = await orchestrator.createGroup(owner);
     await orchestrator.addMember(group, member, 'MEMBER');
-    const task = await orchestrator.createTask(group, owner, {
-      title: 'Concorrente',
-      recurrenceDays: [today().weekday],
-    });
     const { cookie: ownerCookie } = await orchestrator.createSession(owner);
     const { cookie: memberCookie } = await orchestrator.createSession(member);
 
-    const responses = await Promise.all([
-      patchTask(group.id, task.id, { status: 'DONE' }, ownerCookie),
-      patchTask(group.id, task.id, { status: 'DONE' }, memberCookie),
-    ]);
-    expect(responses.map((response) => response.status)).toEqual([200, 200]);
-    expect(await prisma.taskCompletion.count({ where: { taskId: task.id } })).toBe(1);
+    // A colisão depende do tempo de cada requisição: uma tentativa só passaria por sorte.
+    for (let attempt = 1; attempt <= 10; attempt += 1) {
+      const task = await orchestrator.createTask(group, owner, {
+        title: `Concorrente ${attempt}`,
+        recurrenceDays: [today().weekday],
+      });
+
+      const responses = await Promise.all([
+        patchTask(group.id, task.id, { status: 'DONE' }, ownerCookie),
+        patchTask(group.id, task.id, { status: 'DONE' }, memberCookie),
+      ]);
+      expect(responses.map((response) => response.status)).toEqual([200, 200]);
+      expect(await prisma.taskCompletion.count({ where: { taskId: task.id } })).toBe(1);
+    }
   });
 
   test('aplica recurrenceDays antes de avaliar status quando ambos vêm no mesmo PATCH', async () => {

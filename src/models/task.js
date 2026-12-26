@@ -188,10 +188,11 @@ async function assertAssigneesAreMembers(tx, groupId, assigneeIds) {
 async function setTodayCompletion(tx, taskId, user, currentToday, status) {
   const date = toUtcDate(currentToday.date);
   if (status === 'DONE') {
-    await tx.taskCompletion.upsert({
-      where: { taskId_date: { taskId, date } },
-      create: { taskId, date, completedById: user.id },
-      update: {},
+    // `ON CONFLICT DO NOTHING`: se outra requisição concluiu primeiro, vale a dela. Um `upsert`
+    // com `update` vazio lê antes de inserir, e duas conclusões simultâneas davam 500.
+    await tx.taskCompletion.createMany({
+      data: [{ taskId, date, completedById: user.id }],
+      skipDuplicates: true,
     });
   } else {
     await tx.taskCompletion.deleteMany({ where: { taskId, date } });
