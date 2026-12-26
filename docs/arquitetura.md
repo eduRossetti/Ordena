@@ -58,6 +58,28 @@ User ─┬─< Session
 
 > Todos os ids (PKs e FKs) são `UUID` nativo do Postgres, gerados como UUID v7 (`@default(uuid(7)) @db.Uuid`).
 
+## Mapa de permissões
+
+A fonte da verdade são os models (`src/models/`). Mudou uma permissão, mude a tabela. Quem não é membro recebe 404 em qualquer rota do grupo.
+
+| Ação                                  | OWNER              | ADMIN | MEMBER     |
+| ------------------------------------- | ------------------ | ----- | ---------- |
+| Ver grupo, membros e tarefas          | sim                | sim   | sim        |
+| Criar tarefa e mudar status           | sim                | sim   | sim        |
+| Editar outros campos ou apagar tarefa | sim                | sim   | só as suas |
+| Editar o grupo                        | sim                | sim   | não        |
+| Listar, criar e cancelar convites     | sim                | sim   | não        |
+| Remover um MEMBER                     | sim                | sim   | não        |
+| Remover um ADMIN                      | sim                | não   | não        |
+| Promover ou rebaixar (ADMIN/MEMBER)   | sim                | não   | não        |
+| Transferir a posse                    | sim                | não   | não        |
+| Apagar o grupo                        | sim                | não   | não        |
+| Sair do grupo                         | só se for o único¹ | sim   | sim        |
+
+¹ Se for o único membro, sair apaga o grupo; senão, precisa transferir a posse antes.
+
+Fora dos papéis: criar grupo exige não participar de nenhum; só a pessoa convidada aceita ou recusa o convite.
+
 ## Fluxos principais
 
 - **Grupos e papéis**: cada usuário participa de no máximo 1 grupo (`GET /user` inclui `membership: { groupId, groupName, role } | null`). Criar grupo coloca o criador como `OWNER`. `OWNER` pode promover/rebaixar `ADMIN`, remover `ADMIN`, transferir a posse (`PUT /groups/[groupId]/ownership`, que rebaixa o antigo dono a `ADMIN`) e apagar o grupo. Para sair, o `OWNER` precisa transferir a posse antes — exceto se for o único membro, caso em que sair apaga o grupo. Não membro recebe 404 (não revela a existência do grupo).
